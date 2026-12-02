@@ -63,7 +63,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/ui/kit";
 import { ChartBuilder } from "./ChartBuilder";
@@ -80,7 +79,7 @@ import { mergeRecord, stableJson, useHistory } from "./dashboard/history";
 import { addItem, describePlace, mergeLayouts, moveBy, normalize, removeItem, resizeBy, updateBlock, withIds, type Placed } from "./dashboard/layout";
 import { blockKey, blockOf, dashboardBody, dashboardDraft, type DashboardEdit } from "./dashboard/records";
 import { CardById, ChartById, useCanWrite, WidgetEnvProvider, WidgetFrame, WidgetView, type WidgetEnv } from "./dashboard/Widget";
-import { EmptyBlock, ErrorBlock, PageHeader, useConfirm, useUnsavedGuard } from "./dashboard/ui";
+import { EmptyBlock, ErrorBlock, GridSkeleton, PageHeader, useConfirm, useUnsavedGuard } from "./dashboard/ui";
 import { t as tr, isolate } from "@ferrum/client";
 
 export function DashboardViewPage() {
@@ -103,15 +102,6 @@ function UpdatedAgo({ at, fetching, refresh }: { at: number; fetching: boolean; 
   );
 }
 
-function GridSkeleton() {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="status" aria-label={tr("Loading the dashboard")}>
-      {[3, 3, 3, 3, 6, 6].map((w, i) => (
-        <Skeleton key={i} className={cn("h-32 rounded-lg", w === 6 ? "col-span-2 h-72" : "")} />
-      ))}
-    </div>
-  );
-}
 
 function DashboardScreen({ id }: { id: string }) {
   const [sp, setSp] = useSearchParams();

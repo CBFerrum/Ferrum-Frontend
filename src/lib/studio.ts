@@ -877,6 +877,26 @@ export const useDashboardData = (id: string | undefined, values: FilterValues = 
     },
   });
 
+/** A dashboard on a screen (S8 display): reads again every `max(refresh_interval, 30)` seconds, hidden or not, and keeps
+ *  the last data when a refresh fails. */
+export const displayInterval = (refreshSeconds: number | undefined) => Math.max(refreshSeconds ?? 0, 30) * 1000;
+export const useDisplayData = (id: string | undefined) =>
+  useQuery({
+    queryKey: studioKeys.dashboard(id ?? "", {}),
+    queryFn: ({ signal }) => studio.dashboardData(id ?? "", {}, signal),
+    enabled: !!id,
+    retry: false,
+    refetchInterval: (q) => displayInterval(q.state.data?.dashboard.refresh_interval),
+    refetchIntervalInBackground: true,
+  });
+
+/** A package's standard dashboard by its label (S8-1 `?package=`), for an app's home. */
+export function useStandardDashboard(pkg: string | undefined, label: string | undefined) {
+  const list = useStudioList("dashboards", { package: pkg });
+  const row = list.data?.find((r) => r.is_standard && r.label === label);
+  return { id: row?.id, isPending: !!pkg && list.isPending, error: list.error, missing: !!list.data && !row };
+}
+
 // ───────────────────────────── builder state → spec ─────────────────────────────
 
 /**

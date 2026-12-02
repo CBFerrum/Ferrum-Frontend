@@ -76,3 +76,14 @@
     transition: none !important;
   }
 }
+
+/* Printed (the display page's Print, a board pack): one widget per grid cell, never split; no menus (the header's own
+   buttons say print:hidden). A number stays: a card's value is a button that opens its records. */
+@media print {
+  .dash-cell {
+    break-inside: avoid;
+  }
+  .dash-display [aria-haspopup] {
+    display: none;
+  }
+}

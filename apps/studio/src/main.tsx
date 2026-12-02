@@ -70,6 +70,7 @@ const studioRoutes: RouteObject[] = [
   { path: "studio/reports/new", lazy: reportBuilder },
   { path: "studio/reports/:id", lazy: reportBuilder },
   { path: "studio/dashboards", lazy: () => import("@/app/studio/Dashboards").then((m) => ({ Component: m.DashboardsPage })) },
+  { path: "studio/dashboards/:id/display", lazy: () => import("@/app/studio/DashboardDisplay").then((m) => ({ Component: m.DashboardDisplay })) },
   { path: "studio/dashboards/:id", lazy: () => import("@/app/studio/DashboardView").then((m) => ({ Component: m.DashboardViewPage })) },
   { path: "studio/charts/:id", lazy: () => import("@/app/studio/ChartBuilder").then((m) => ({ Component: m.ChartBuilderPage })) },
   { path: "studio/cards/:id", lazy: () => import("@/app/studio/NumberCardBuilder").then((m) => ({ Component: m.NumberCardBuilderPage })) },

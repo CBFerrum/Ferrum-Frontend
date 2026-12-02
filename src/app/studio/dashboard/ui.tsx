@@ -282,3 +282,14 @@ export function Messages({ list, className }: { list: string[]; className?: stri
     </div>
   );
 }
+
+/** A dashboard's shape while it loads: cards and two wide charts. */
+export function GridSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="status" aria-label={t("Loading the dashboard")}>
+      {[3, 3, 3, 3, 6, 6].map((w, i) => (
+        <Skeleton key={i} className={cn("h-32 rounded-lg", w === 6 ? "col-span-2 h-72" : "")} />
+      ))}
+    </div>
+  );
+}
