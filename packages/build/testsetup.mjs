@@ -19,3 +19,16 @@ if (typeof window !== "undefined" && typeof NodeRequest === "function") {
     }
   };
 }
+
+// jsdom has no MathMLElement: a <math> node is a bare Element without `style`, so temml (the kit's equations) failed to
+// draw in tests. Such an element gets a style object of its own (not reflected to its attribute: browsers do that).
+if (typeof window !== "undefined" && !("style" in Element.prototype)) {
+  const styles = new WeakMap();
+  Object.defineProperty(Element.prototype, "style", {
+    configurable: true,
+    get() {
+      if (!styles.has(this)) styles.set(this, document.createElement("span").style);
+      return styles.get(this);
+    },
+  });
+}
