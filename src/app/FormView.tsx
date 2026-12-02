@@ -15,7 +15,7 @@ import { formSections } from "../lib/formTabs";
 import { t } from "../lib/i18n";
 import { cn } from "../lib/utils";
 import { FOLD_EMPTY_MIN, formDesignerLink, isEmptyValue, runLength } from "../lib/formLayout";
-import { can, DOCSTATUS_LABEL, fieldLabel, fieldState, inWorkflowState, recordTitle, SYSTEM_FIELD_LABELS, useCurrencyPrecision, useEntityMeta, useMe, userScope, type ActionDef, type Doc, type EntityMeta, type Field, type FieldState, type Me, type PermKey, type Workflow, useServerInfo } from "../lib/meta";
+import { can, DOCSTATUS_LABEL, fieldLabel, fieldState, hasRecordRole, inWorkflowState, recordTitle, SYSTEM_FIELD_LABELS, useCurrencyPrecision, useEntityMeta, useMe, userScope, type ActionDef, type Doc, type EntityMeta, type Field, type FieldState, type Me, type PermKey, type Workflow, useServerInfo } from "../lib/meta";
 import {
   Alert,
   Badge,
@@ -264,8 +264,7 @@ function DocForm({ meta, me, initial, reload }: { meta: EntityMeta; me: Me; init
   const allowed = (k: PermKey) => can(perms, k) && !(perms[k] === "own" && notMine);
   const wf = meta.workflow ?? null;
   const wfState = wf ? String(doc.workflow_state ?? wf.initial_state) : null;
-  const hasRole = (roles: string[]) => !roles.length || me.user.is_admin || roles.some((r) => me.user.roles.includes(r));
-  const wfEditable = !wf || hasRole(wf.states.find((s) => s.name === wfState)?.edit_roles ?? []);
+  const wfEditable = !wf || hasRecordRole(me, wf.states.find((s) => s.name === wfState)?.edit_roles ?? []);
   const locked = docstatus !== 0 || meta.kind === "ledger" || (isNew ? !can(perms, "create") : !allowed("write")) || !wfEditable;
 
   const changes = useMemo(() => (base ? diffDoc(meta, base, doc) : null), [meta, base, doc]);
