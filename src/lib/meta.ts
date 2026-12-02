@@ -105,6 +105,13 @@ export interface ActionParam {
   fields?: ActionParam[];
   /** A `list`'s item cap (500 at most). */
   max_items?: number;
+  /** `false`: given by code, a caller or a page's own selection; no dialog asks for it, and it is never required. */
+  ask?: boolean;
+}
+
+/** The parameters a dialog asks for: every one but those declared `ask: false`. */
+export function askedParams<P extends { ask?: boolean }>(params: P[] | null | undefined): P[] {
+  return (params ?? []).filter((p) => p.ask !== false);
 }
 
 /** An approver set: exactly one of a role, a field of the record holding a user, or an expression. */
