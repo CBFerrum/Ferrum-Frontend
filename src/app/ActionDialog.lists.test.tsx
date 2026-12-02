@@ -6,7 +6,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ActionDef, ActionParam } from "../lib/meta";
+import { askedParams, type ActionDef, type ActionParam } from "../lib/meta";
 import { ActionDialog } from "./ActionDialog";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -135,5 +135,23 @@ describe("a row", () => {
     await submit();
     expect(sent(f)).toEqual([]);
     expect(document.body.textContent).toContain("is needed");
+  });
+});
+
+describe("a parameter no dialog asks for (ask: false)", () => {
+  it("is left out: the dialog shows and sends only the asked one", async () => {
+    const note: ActionParam = { name: "note", label: "Note", type: "data", required: true };
+    const batch = { name: "batch", label: "Batch", type: "data", ask: false } as ActionParam;
+    const f = await open([note, batch]);
+    expect(document.body.textContent).toContain("Note");
+    expect(document.body.textContent).not.toContain("Batch");
+    expect(document.getElementById("action-batch")).toBeNull();
+    await type(q<HTMLInputElement>("#action-note"), "hello");
+    await submit();
+    expect(sent(f)).toEqual([{ note: "hello" }]);
+  });
+  it("does not make an action ask at all when it is the only parameter", () => {
+    expect(askedParams([{ name: "items", label: "Items", type: "list", ask: false }])).toEqual([]);
+    expect(askedParams(undefined)).toEqual([]);
   });
 });

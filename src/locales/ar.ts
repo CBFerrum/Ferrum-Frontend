@@ -5765,6 +5765,7 @@ const words: Record<string, string> = {
   "Add at least one item": "أضف عنصرًا واحدًا على الأقل",
   "Code we mailed you": "الرمز الذي أرسلناه إلى بريدك",
   "Sent to your e-mail address. It works once, for ten minutes.": "أُرسل إلى بريدك الإلكتروني. يعمل مرة واحدة ولمدة عشر دقائق.",
+  "Simulated: nothing reached the recipient": "محاكاة: لم يصل شيء إلى المستلم",
 };
 
 export default words;

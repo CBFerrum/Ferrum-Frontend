@@ -105,6 +105,13 @@ export interface ActionParam {
   fields?: ActionParam[];
   /** A `list`'s item cap (500 at most). */
   max_items?: number;
+  /** `false`: given by code, a caller or a page's own selection; no dialog asks for it, and it is never required. */
+  ask?: boolean;
+}
+
+/** The parameters a dialog asks for: every one but those declared `ask: false`. */
+export function askedParams<P extends { ask?: boolean }>(params: P[] | null | undefined): P[] {
+  return (params ?? []).filter((p) => p.ask !== false);
 }
 
 /** An approver set: exactly one of a role, a field of the record holding a user, or an expression. */
@@ -265,7 +272,9 @@ export interface MetaIndex {
 
 export interface Me {
   tenant: string;
-  user: { id: string; email: string; full_name: string; is_admin: boolean; roles: string[] };
+  /** `default_roles`: a portal person's roles held because every portal person holds them (BD-89). They count for a
+   *  record's own rules (edit roles, expressions), not where a role is named elsewhere. */
+  user: { id: string; email: string; full_name: string; is_admin: boolean; roles: string[]; default_roles?: string[] };
   default_company: string | null;
   scopes: Record<string, unknown>;
   fiscal_year_start_month: number;
@@ -457,5 +466,16 @@ export function isServerManaged(f: Field): boolean {
 
 export function userScope(me: Me | undefined): Record<string, unknown> | null {
   if (!me) return null;
-  return { id: me.user.id, email: me.user.email, roles: me.user.roles, default_company: me.default_company };
+  return { id: me.user.id, email: me.user.email, roles: recordRoles(me), default_company: me.default_company };
+}
+
+/** The roles a record's own rules see: given and held by default, as the kernel's `has_record_role`. */
+function recordRoles(me: Me): string[] {
+  return [...me.user.roles, ...(me.user.default_roles ?? []).filter((r) => !me.user.roles.includes(r))];
+}
+
+/** Whether a record rule naming `roles` (none: anyone) admits this person. */
+export function hasRecordRole(me: Me, roles: string[]): boolean {
+  const held = recordRoles(me);
+  return !roles.length || me.user.is_admin || roles.some((r) => held.includes(r));
 }

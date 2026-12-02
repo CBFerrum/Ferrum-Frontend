@@ -20,6 +20,8 @@ export interface Send {
   state: "queued" | "held" | "sent" | "delivered" | "failed" | "skipped";
   reason?: string | null;
   error?: string | null;
+  /** A provider said the send was simulated (TP-0): nothing reached a person. Never taken back. */
+  simulated?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -66,6 +68,7 @@ export function SendsTable({ sends, label }: { sends: Send[]; label: string }) {
                 </td>
                 <td>
                   <Badge tone={state.tone}>{state.label}</Badge>
+                  {s.simulated && <div className="faint">{tr("Simulated: nothing reached the recipient")}</div>}
                   {why && <div className="faint">{isolate(why)}</div>}
                 </td>
               </tr>

@@ -567,7 +567,7 @@ describe("what a newer server says", () => {
   });
 
   it("turns an address in use to forwarding: its apps and label go with it, the main one is never offered it, and the date it stops serving shows", async () => {
-    const until = "2026-11-29T10:00:00Z";
+    const until = new Date(Date.now() + 14 * 86_400_000).toISOString(); // as the server answers: fourteen days on, never a past date
     let current = sales;
     const { host, sent } = await open({
       "GET /api/admin/domains": () => json(200, listing([main, current])),

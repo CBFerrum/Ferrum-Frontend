@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { api, ApiError, errorMessage, type FieldError } from "../lib/api";
-import type { ActionDef, ActionParam, Doc } from "../lib/meta";
+import { askedParams, type ActionDef, type ActionParam, type Doc } from "../lib/meta";
 import { Alert, Button, Dialog, Field } from "../ui/kit";
 import { LinkInput } from "./widgets";
 import { t, isolate } from "@ferrum/client";
@@ -131,7 +131,7 @@ export function ActionDialog({
   onClose: () => void;
   onDone: (result: unknown) => void;
 }) {
-  const params: ActionParam[] = action.params ?? [];
+  const params: ActionParam[] = askedParams(action.params);
   const keys = useRef(0);
   const next = () => ++keys.current;
   // Single values as typed; a list's items, and a row's cells, each in its own place.

@@ -39,4 +39,8 @@ describe("the record's messages", () => {
     expect(t).toContain("429: slow down");
     expect(await violations(html)).toEqual([]);
   });
+  it("says a simulated send was simulated, and nothing for a real one", () => {
+    expect(text(page([send({ simulated: true })]))).toContain("Simulated: nothing reached the recipient");
+    expect(text(page([send({})]))).not.toContain("Simulated");
+  });
 });
