@@ -5766,6 +5766,7 @@ const words: Record<string, string> = {
   "Add at least one item": "कम से कम एक आइटम जोड़ें",
   "Code we mailed you": "हमारा मेल किया हुआ कोड",
   "Sent to your e-mail address. It works once, for ten minutes.": "आपके ई-मेल पते पर भेजा गया। यह दस मिनट तक, एक बार चलता है।",
+  "Simulated: nothing reached the recipient": "सिम्युलेटेड: प्राप्तकर्ता तक कुछ नहीं पहुँचा",
 };
 
 export default words;
