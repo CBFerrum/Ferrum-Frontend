@@ -49,6 +49,8 @@ it("capability_block_dialog_lists_query_operations_only", async () => {
 
 it("applies the tile with the record, view and a target that is better higher by default", async () => {
   const { onSave, root } = await open({ type: "capability", label: " Revenue ", capability: "metrics.metric.value", view: "number", record: { metric_name: "Revenue" }, target: " 1000 " });
+  // The record's field comes with the entity's metadata, after the catalog.
+  for (let i = 0; i < 100 && !document.querySelector('input[id$="-value"]'); i++) await flush();
   expect((document.querySelector('input[id$="-value"]') as HTMLInputElement).value).toBe("Revenue");
   await apply();
   expect(onSave).toHaveBeenCalledWith({ type: "capability", label: "Revenue", capability: "metrics.metric.value", view: "number", record: { metric_name: "Revenue" }, target: "1000", direction: "higher" });
