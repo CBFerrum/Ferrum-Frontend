@@ -33,6 +33,8 @@ export const CHART_TYPE_LABEL: Record<ChartType, string> = {
   get scatter() { return tr("Scatter"); },
   get funnel() { return tr("Funnel"); },
   get number() { return tr("Number"); },
+  get matrix() { return tr("Matrix"); },
+  get table() { return tr("Table"); },
 };
 
 /** The value columns a chart can plot: numbers that are measures (or, for built-in reports, any number column). */
@@ -212,6 +214,32 @@ export function toSingle(result: ResultLike, o: ChartOptions = {}): { column?: R
   if (!column) return { text: "" };
   const v = result.totals && column.name in result.totals ? result.totals[column.name] : result.rows[0]?.[column.name];
   return { column, text: formatCell(column, v, undefined, o) || "—" };
+}
+
+/** A matrix (S8-2): columns by the x dimension, rows by the other, one measure in the cells; headers in the order of a
+ *  select's options, else as the rows bring them. `ok` false unless there are two dimensions and a measure. */
+export function toMatrix(result: ResultLike, o: ChartOptions = {}) {
+  const dims = axisColumns(result.columns);
+  const col = dims.find((c) => c.name === o.x) ?? dims[0];
+  const row = dims.find((c) => c !== col);
+  const measure = valueColumns(result.columns)[0];
+  const label = (c: ResultColumn, r: ResultRow) => formatCell(c, r[c.name], r, o) || "—";
+  const keys = (c: ResultColumn | undefined) => {
+    if (!c) return [];
+    const seen = [...new Set(result.rows.map((r) => label(c, r)))];
+    return c.options?.length ? [...c.options, ...seen.filter((v) => !c.options!.includes(v))] : seen;
+  };
+  const cells = new Map<string, string>();
+  if (col && row && measure) for (const r of result.rows) cells.set(`${label(row, r)}\u0000${label(col, r)}`, formatCell(measure, r[measure.name], r, o));
+  return {
+    ok: !!(col && row && measure),
+    colColumn: col,
+    rowColumn: row,
+    measure,
+    cols: keys(col),
+    rows: keys(row),
+    cell: (r: string, c: string) => cells.get(`${r}\u0000${c}`) ?? "",
+  };
 }
 
 /** Axis ticks: `1.2K`, `3.4M` (whole numbers below 1000 as they are). */

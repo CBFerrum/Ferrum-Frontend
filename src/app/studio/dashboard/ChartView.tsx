@@ -26,7 +26,7 @@ import {
   type ResultLike,
   type ResultRow,
 } from "@/lib/studio";
-import { compactTick, describeChart, formatShare, shortLabel, smallSeries, toHeat, toScatter, toSingle, toSlices, type Slice } from "./charts";
+import { compactTick, describeChart, formatShare, shortLabel, smallSeries, toHeat, toScatter, toMatrix, toSingle, toSlices, type Slice } from "./charts";
 import type { DrillPoint } from "./drill";
 import { useReducedMotion } from "./ui";
 import { t as tr, isolate } from "@ferrum/client";
@@ -77,6 +77,10 @@ export function ChartView({ type, data, x, y, colors, title, onPoint, className 
         return <HeatChart data={data} o={o} title={title} onPoint={onPoint} />;
       case "scatter":
         return <ScatterView data={data} o={o} title={title} reduced={reduced} onPoint={onPoint} />;
+      case "table":
+        return <ResultTable data={data} onRow={onPoint} className="h-full" />;
+      case "matrix":
+        return <MatrixTable data={data} o={o} title={title} />;
       case "number": {
         const s = toSingle(data, o);
         return (
@@ -536,6 +540,43 @@ function ScatterView({ data, o, title, reduced, onPoint }: { data: ResultLike; o
 // ───────────────────────────── data table ─────────────────────────────
 
 /** The result as a table (every chart's accessible equivalent); `onRow` adds a drill-down per row. */
+/** A matrix: a real table, column and row headers, one measure per cell (S8-2). */
+function MatrixTable({ data, o, title }: { data: ResultLike; o: ChartOptions; title: string }) {
+  const m = toMatrix(data, o);
+  if (!m.ok) return <Center>{tr("A matrix needs two groupings and one measure.")}</Center>;
+  return (
+    <div className="h-full min-h-0 overflow-auto">
+      <Table>
+        <caption className="sr-only">{isolate(title)}</caption>
+        <TableHeader className="sticky top-0 bg-card">
+          <TableRow>
+            <TableHead scope="col">
+              {isolate(columnLabel(m.rowColumn!, o))} / {isolate(columnLabel(m.colColumn!, o))}
+            </TableHead>
+            {m.cols.map((c) => (
+              <TableHead key={c} scope="col" className="text-end">
+                {isolate(c)}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {m.rows.map((r) => (
+            <TableRow key={r}>
+              <TableHead scope="row">{isolate(r)}</TableHead>
+              {m.cols.map((c) => (
+                <TableCell key={c} className="text-end font-mono tabular-nums">
+                  {isolate(m.cell(r, c))}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
 export function ResultTable({ data, onRow, max = 200, className }: { data: ResultLike; onRow?: (points: DrillPoint[]) => void; max?: number; className?: string }) {
   const fy = useMe().data?.fiscal_year_start_month;
   const o = { fyStartMonth: fy };

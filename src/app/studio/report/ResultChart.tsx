@@ -32,6 +32,8 @@ export const CHART_META: Record<ChartType, { label: string; icon: LucideIcon }> 
   scatter: { get label() { return tr("Scatter"); }, icon: ChartScatter },
   heatmap: { get label() { return tr("Calendar heatmap"); }, icon: LayoutGrid },
   number: { get label() { return tr("Number"); }, icon: Hash },
+  matrix: { get label() { return tr("Matrix"); }, icon: LayoutGrid },
+  table: { get label() { return tr("Table"); }, icon: LayoutGrid },
 };
 
 const compactFormat = new Map<string, Intl.NumberFormat>();

@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/ui/kit";
 import { CellValue } from "../../widgets";
 import { CHART_TYPE_LABEL } from "./charts";
+import { CapabilityView } from "./CapabilityView";
 import { ChartView, ResultTable } from "./ChartView";
 import { listParams, type DrillPoint, type DrillTarget } from "./drill";
 import { NumberCardView } from "./NumberCardView";
@@ -363,6 +364,12 @@ export function WidgetView({ widget, handle, editMenu, title }: { widget: Resolv
     return <CardWidget data={widget} handle={handle} editMenu={editMenu} />;
   }
   switch (widget.type) {
+    case "capability":
+      return (
+        <WidgetFrame title={isolate(widget.label)} label={isolate(widget.label)} handle={handle} menu={menu}>
+          {widget.error ? <WidgetErrorBody error={widget.error} /> : <CapabilityView data={widget} />}
+        </WidgetFrame>
+      );
     case "shortcut":
       return (
         <WidgetFrame label={tr("{label}, shortcut", { label: widget.label })} accent={widget.color} handle={handle} menu={menu} title={handle || menu ? widget.label : undefined}>

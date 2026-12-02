@@ -551,6 +551,10 @@ function DashboardEditor({ record, view, onExit }: { record: DashboardRecord; vi
       <ChartById id={it.chart} handle={handle(it)} editMenu={menu(it)} />
     ) : it.type === "card" ? (
       <CardById id={it.card} handle={handle(it)} editMenu={menu(it)} />
+    ) : it.type === "capability" ? (
+      <WidgetFrame title={isolate(it.label)} label={it.label} handle={handle(it)} menu={menu(it)}>
+        <p className="text-sm text-muted-foreground">{tr("What the operation answers appears here once the dashboard is saved.")}</p>
+      </WidgetFrame>
     ) : it.type === "list" ? (
       <WidgetFrame title={it.label || tr("Record list")} label={it.label || tr("Record list")} handle={handle(it)} menu={menu(it)}>
         <p className="text-sm text-muted-foreground">{tr("The latest records appear here once the dashboard is saved.")}</p>

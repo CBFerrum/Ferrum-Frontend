@@ -35,6 +35,7 @@ import { recordTitle, SYSTEM_FIELD_LABELS, useCurrencyPrecision, useEntityMeta, 
 import { formatCardValue, formatChange, isSafeColor, type LinkItem, type ResolvedWidget, type SpaceData, type WidgetError } from "@/lib/studio";
 import { cn } from "@/lib/utils";
 import { CellValue } from "../../widgets";
+import { CapabilityView } from "../dashboard/CapabilityView";
 import { ChartView, Sparkline } from "./ChartView";
 import { parseMarkdown, type Inline, type MdBlock } from "./markdown";
 import { listHref, PATHS, spanClass, urlTarget, widthOf, type BlockType, type Target } from "./model";
@@ -99,7 +100,7 @@ export function SpaceBlocks({ blocks }: { blocks: SpaceData["blocks"] }) {
   return (
     <SpaceGrid>
       {blocks.map((w, i) => (
-        <div key={i} className={spanClass(w.type ? widthOf({ type: w.type, width: w.width }) : (w.width ?? 6))}>
+        <div key={i} className={spanClass(w.type && w.type !== "capability" ? widthOf({ type: w.type, width: w.width }) : (w.width ?? (w.type ? 3 : 6)))}>
           <BlockView widget={w} />
         </div>
       ))}
@@ -127,6 +128,14 @@ export function BlockSkeleton({ type }: { type: BlockType }) {
 /** `pending`: the editor is still counting (the tile shows a placeholder for the number). */
 export function BlockView({ widget: w, pending }: { widget: ResolvedWidget; pending?: boolean }) {
   switch (w.type) {
+    case "capability":
+      return w.error ? (
+        <BlockError title={isolate(w.label)} error={w.error} />
+      ) : (
+        <BlockCard title={isolate(w.label)}>
+          <CapabilityView data={w} />
+        </BlockCard>
+      );
     case "shortcut":
       return <ShortcutTile w={w} pending={pending} />;
     case "links":
