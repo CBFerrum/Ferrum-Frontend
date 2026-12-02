@@ -716,7 +716,7 @@ export interface QueryCapability {
 
 const s8 = {
   /** S8-2 `studio.dashboard.duplicate`, through the record's action: one key per press, so a repeat answers the same copy. */
-  duplicateDashboard: (id: string, params: { label?: string; deep?: boolean }, key: string) =>
+  duplicateDashboard: (id: string, params: { label?: string; deep?: boolean }, key: string = newKey()) =>
     api.post<{ id: string }>(docPath("Dashboard", id, "actions", "duplicate"), params, { idempotencyKey: key }),
   /** Query operations the caller may call, for the block dialog. */
   queryCapabilities: async (signal?: AbortSignal) =>
@@ -1423,6 +1423,7 @@ export function chartIssues(type: ChartType, columns: ResultColumn[] | undefined
   if (type === "number" && (dims.length || measures !== 1)) errs.push(tr("a number chart shows one measure without dimensions"));
   else if (["pie", "donut", "percentage", "funnel"].includes(type) && (dims.length !== 1 || measures !== 1))
     errs.push(tr("pie, donut, percentage and funnel charts need exactly one dimension and one measure"));
+  else if (type === "matrix" && (dims.length !== 2 || measures !== 1)) errs.push(tr("a matrix needs two groupings (its columns and its rows) and one measure"));
   else if (type === "heatmap" && !dated) errs.push(tr("a heatmap needs a date dimension (a time series by day works best)"));
   else if (type === "scatter" && measures < 2) errs.push(tr("a scatter chart needs two measures (x and y values)"));
   else if (["bar", "stacked_bar", "line", "area"].includes(type) && !dims.length) errs.push(tr("bar, line and area charts need at least one dimension (group_by or time_series)"));

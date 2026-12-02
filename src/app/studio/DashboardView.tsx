@@ -20,9 +20,12 @@ import {
   LayoutDashboard,
   Link2,
   List,
+  Monitor,
   Move,
   Pencil,
+  Plug,
   Plus,
+  Printer,
   RefreshCw,
   Scaling,
   Settings2,
@@ -204,11 +207,11 @@ function DashboardViewer({
   // Widgets re-render with their data only (not with the header's state).
   const grid = useMemo(() => <GridView items={data.items} render={(it) => <WidgetView widget={it.widget} />} />, [data.items]);
 
-  const duplicate = async () => {
+  // S8-2 `studio.dashboard.duplicate`: a new key per press, so a retried request answers the same copy.
+  const duplicate = async (deep = false) => {
     try {
-      const full = await studio.get("dashboards", id);
-      const copy = await studio.save("dashboards", duplicateOf(full));
-      toast(tr("Copy made"));
+      const copy = await studio.duplicateDashboard(id, { deep });
+      toast(deep ? tr("Copy made, with copies of its charts and cards") : tr("Copy made"));
       navigate(`/studio/dashboards/${copy.id}?edit=1`);
     } catch (e) {
       toast(errorMessage(e), "error");
@@ -267,10 +270,25 @@ function DashboardViewer({
                   <Share2 /> {tr("Copy link")}
                 </DropdownMenuItem>
                 {canWrite.dashboards && (
-                  <DropdownMenuItem onSelect={() => void duplicate()}>
-                    <Copy /> {tr("Make a copy")}
-                  </DropdownMenuItem>
+                  <>
+                    <DropdownMenuItem onSelect={() => void duplicate()}>
+                      <Copy /> {tr("Make a copy")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void duplicate(true)}>
+                      <Copy /> {tr("Make a copy with its charts")}
+                    </DropdownMenuItem>
+                  </>
                 )}
+                <DropdownMenuItem asChild>
+                  <Link to={`/studio/dashboards/${id}/display`}>
+                    <Monitor /> {tr("Show on a screen")}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to={`/studio/dashboards/${id}/display?print=1`}>
+                    <Printer /> {tr("Print")}
+                  </Link>
+                </DropdownMenuItem>
                 {editable && (
                   <>
                     <DropdownMenuSeparator />
@@ -625,6 +643,9 @@ function DashboardEditor({ record, view, onExit }: { record: DashboardRecord; vi
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setEditing({ block: blankBlock("list") })}>
                   <List /> {isolate(OWN_TITLE.list)}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setEditing({ block: blankBlock("capability") })}>
+                  <Plug /> {isolate(OWN_TITLE.capability)}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -16,7 +16,7 @@ import { Messages, Section } from "./ui";
 import { LabelFields, ListInput, SharingFields } from "./RecordFields";
 import { t as tr, isolate } from "@ferrum/client";
 
-export type DashboardDraft = Pick<DashboardRecord, "label" | "description" | "sharing" | "roles" | "module" | "refresh_interval"> & { filters: FilterDef[] };
+export type DashboardDraft = Pick<DashboardRecord, "label" | "description" | "sharing" | "roles" | "people" | "module" | "refresh_interval"> & { filters: FilterDef[] };
 
 const REFRESH: { value: number; label: string }[] = [
   { value: 0, get label() { return tr("Off"); } },

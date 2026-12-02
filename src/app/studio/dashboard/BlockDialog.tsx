@@ -4,7 +4,8 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { Hash, Plus } from "lucide-react";
 import { fieldLabel, useEntityMeta, useEntityPlural } from "@/lib/meta";
-import { filterList, isSafeColor, useStudioFields, useStudioList, type DashboardBlock, type HeadingBlock, type ListBlock, type MarkdownBlock, type ShortcutBlock } from "@/lib/studio";
+import { useQuery } from "@tanstack/react-query";
+import { filterList, isSafeColor, studio, useStudioFields, useStudioList, type CapabilityBlock, type CapabilityView, type CardFormat, type DashboardBlock, type HeadingBlock, type ListBlock, type MarkdownBlock, type ShortcutBlock } from "@/lib/studio";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
@@ -21,11 +22,25 @@ import { Messages } from "./ui";
 import { Markdown } from "./Widget";
 import { t as tr, isolate } from "@ferrum/client";
 
-export type OwnBlock = HeadingBlock | MarkdownBlock | ShortcutBlock | ListBlock;
-export const OWN_TITLE: Record<OwnBlock["type"], string> = { get heading() { return tr("Heading"); }, get markdown() { return tr("Text"); }, get shortcut() { return tr("Shortcut"); }, get list() { return tr("Record list"); } };
+export type OwnBlock = HeadingBlock | MarkdownBlock | ShortcutBlock | ListBlock | CapabilityBlock;
+export const OWN_TITLE: Record<OwnBlock["type"], string> = {
+  get heading() { return tr("Heading"); },
+  get markdown() { return tr("Text"); },
+  get shortcut() { return tr("Shortcut"); },
+  get list() { return tr("Record list"); },
+  get capability() { return tr("From an app's operation"); },
+};
 
 export const blankBlock = (type: OwnBlock["type"]): OwnBlock =>
-  type === "heading" ? { type, text: "", level: 2 } : type === "markdown" ? { type, content: "" } : type === "shortcut" ? { type, label: "", entity: "", show_count: true } : { type, entity: "", limit: 5 };
+  type === "heading"
+    ? { type, text: "", level: 2 }
+    : type === "markdown"
+      ? { type, content: "" }
+      : type === "shortcut"
+        ? { type, label: "", entity: "", show_count: true }
+        : type === "capability"
+          ? { type, label: "", capability: "", view: "number" }
+          : { type, entity: "", limit: 5 };
 
 type Target = "entity" | "dashboard" | "report" | "url";
 const targetOf = (b: ShortcutBlock): Target => (b.dashboard != null ? "dashboard" : b.report != null ? "report" : b.url != null ? "url" : "entity");
@@ -49,6 +64,14 @@ function blockIssues(b: OwnBlock): string[] {
     }
     case "list":
       return b.entity ? [] : [tr("Choose the records to list")];
+    case "capability": {
+      const out = b.label.trim() ? [] : [tr("Give the tile a label")];
+      if (!b.capability) out.push(tr("Choose the operation it shows"));
+      const [key, value] = Object.entries(b.record ?? {})[0] ?? [];
+      if (key && !String(value ?? "").trim()) out.push(tr("Enter the value that picks the record"));
+      if (b.target != null && String(b.target).trim() && !/^-?\d+(\.\d+)?$/.test(String(b.target).trim())) out.push(tr("The target is a number"));
+      return out;
+    }
   }
 }
 
@@ -72,6 +95,20 @@ function cleanBlock(b: OwnBlock): OwnBlock {
     return { type: "list", entity: b.entity, ...(b.label?.trim() ? { label: b.label.trim() } : {}), ...(filters.length ? { filters } : {}), ...(b.fields?.length ? { fields: b.fields.slice(0, 12) } : {}), ...(b.sort ? { sort: b.sort } : {}), limit: b.limit ?? 5 };
   }
   if (b.type === "heading") return { type: "heading", text: b.text.trim(), level: b.level ?? 2 };
+  if (b.type === "capability") {
+    const target = String(b.target ?? "").trim();
+    const tol = String(b.tolerance_percent ?? "").trim();
+    const record = Object.fromEntries(Object.entries(b.record ?? {}).filter(([k]) => k));
+    return {
+      type: "capability",
+      label: b.label.trim(),
+      capability: b.capability,
+      view: b.view,
+      ...(Object.keys(record).length ? { record } : {}),
+      ...(b.format ? { format: b.format } : {}),
+      ...(b.view === "number" && target ? { target, direction: b.direction ?? "higher", ...(tol ? { tolerance_percent: tol } : {}) } : {}),
+    };
+  }
   return { type: "markdown", content: b.content };
 }
 
@@ -145,6 +182,7 @@ function BlockForm({ initial, onSave, onClose }: { initial: OwnBlock; onSave: (b
         )}
         {b.type === "shortcut" && <ShortcutForm b={b} onChange={setB} id={id} />}
         {b.type === "list" && <ListForm b={b} onChange={setB} id={id} />}
+        {b.type === "capability" && <CapabilityForm b={b} onChange={setB} id={id} />}
         {tried && <Messages list={issues} />}
       </div>
       <DialogFooter className="border-t p-4">
@@ -154,6 +192,132 @@ function BlockForm({ initial, onSave, onClose }: { initial: OwnBlock; onSave: (b
         <Button type="submit">{tr("Apply")}</Button>
       </DialogFooter>
     </form>
+  );
+}
+
+const VIEWS: { value: CapabilityView; label: () => string }[] = [
+  { value: "number", label: () => tr("One number") },
+  { value: "series", label: () => tr("A value per period") },
+  { value: "table", label: () => tr("A table") },
+];
+
+/** S8-2 "From an app's operation": a query operation the builder may call, the record it reads (by one unique field),
+ *  and how its answer is shown. The server checks the same on save and resolves it as each viewer. */
+function CapabilityForm({ b, onChange, id }: { b: CapabilityBlock; onChange: (b: CapabilityBlock) => void; id: string }) {
+  const caps = useQuery({ queryKey: ["studio", "capabilities", "query"], queryFn: ({ signal }) => studio.queryCapabilities(signal), staleTime: 60_000 });
+  const cap = caps.data?.find((c) => c.id === b.capability);
+  const [key, value] = Object.entries(b.record ?? {})[0] ?? [cap?.unique_fields?.[0] ?? "", ""];
+  return (
+    <div className="grid gap-3">
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${id}-label`}>{tr("Label")}</Label>
+        <Input id={`${id}-label`} value={b.label} maxLength={140} autoFocus onChange={(e) => onChange({ ...b, label: e.target.value })} />
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${id}-cap`}>{tr("Operation")}</Label>
+        {caps.isError ? (
+          <p className="text-sm text-destructive">{tr("Could not load the operations.")}</p>
+        ) : (
+          <Select value={b.capability || undefined} onValueChange={(capability) => onChange({ ...b, capability, record: undefined })} disabled={caps.isPending}>
+            <SelectTrigger id={`${id}-cap`} className="h-9 w-full">
+              <SelectValue placeholder={caps.isPending ? tr("Loading…") : tr("Choose an operation that reads")} />
+            </SelectTrigger>
+            <SelectContent>
+              {(caps.data ?? []).map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {isolate(c.label)} <span className="font-mono text-xs text-muted-foreground">{isolate(c.id)}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        {caps.data && !caps.data.length && <p className="text-xs text-muted-foreground">{tr("No installed app offers an operation that only reads.")}</p>}
+      </div>
+      {!!cap?.entity && !!cap.unique_fields?.length && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${id}-key`}>{tr("Record found by")}</Label>
+            <Select value={key || undefined} onValueChange={(k) => onChange({ ...b, record: { [k]: value } })}>
+              <SelectTrigger id={`${id}-key`} className="h-9 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {cap.unique_fields.map((f) => (
+                  <SelectItem key={f} value={f}>
+                    {isolate(f)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${id}-value`}>{tr("Value")}</Label>
+            <Input id={`${id}-value`} value={String(value ?? "")} onChange={(e) => onChange({ ...b, record: { [key || cap.unique_fields![0]]: e.target.value } })} />
+          </div>
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${id}-view`}>{tr("Show")}</Label>
+          <Select value={b.view} onValueChange={(v) => onChange({ ...b, view: v as CapabilityView })}>
+            <SelectTrigger id={`${id}-view`} className="h-9 w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {VIEWS.map((v) => (
+                <SelectItem key={v.value} value={v.value}>
+                  {v.label()}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {b.view !== "table" && (
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${id}-format`}>{tr("Format")}</Label>
+            <Select value={b.format ?? "decimal"} onValueChange={(f) => onChange({ ...b, format: f as CardFormat })}>
+              <SelectTrigger id={`${id}-format`} className="h-9 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="int">{tr("Whole number")}</SelectItem>
+                <SelectItem value="decimal">{tr("Decimal")}</SelectItem>
+                <SelectItem value="currency">{tr("Currency")}</SelectItem>
+                <SelectItem value="percent">{tr("Percent")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
+      {b.view === "number" && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${id}-target`}>{tr("Target")}</Label>
+            <Input id={`${id}-target`} inputMode="decimal" dir="ltr" placeholder={tr("None")} value={b.target ?? ""} onChange={(e) => onChange({ ...b, target: e.target.value })} />
+          </div>
+          {!!String(b.target ?? "").trim() && (
+            <>
+              <div className="grid gap-1.5">
+                <Label htmlFor={`${id}-dir`}>{tr("Better when")}</Label>
+                <Select value={b.direction ?? "higher"} onValueChange={(d) => onChange({ ...b, direction: d as "higher" | "lower" })}>
+                  <SelectTrigger id={`${id}-dir`} className="h-9 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="higher">{tr("Higher is better")}</SelectItem>
+                    <SelectItem value="lower">{tr("Lower is better")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor={`${id}-tol`}>{tr("At risk within (%)")}</Label>
+                <Input id={`${id}-tol`} type="number" min={0} max={100} placeholder="10" value={b.tolerance_percent ?? ""} onChange={(e) => onChange({ ...b, tolerance_percent: e.target.value })} />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

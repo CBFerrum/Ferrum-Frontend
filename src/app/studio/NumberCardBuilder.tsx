@@ -22,6 +22,7 @@ import {
   useStudioFields,
   useStudioRecord,
   type Bucket,
+  type CardDirection,
   type CardFormat,
   type CardRecord,
   type SpecDraft,
@@ -379,6 +380,35 @@ function CardEditor({
                     </SelectContent>
                   </Select>
                   <Messages list={issuesAt(issues, "sparkline")} />
+                </Section>
+                <Section title={t("Target")} hint={t("What the number should reach in its own period: the card then says On track, At risk or Off track.")}>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="card-target" className="text-sm font-normal">{t("Target")}</Label>
+                      <Input id="card-target" inputMode="decimal" dir="ltr" className="h-9" value={rec.target ?? ""} placeholder={t("None")} onChange={(e) => setRec({ target: e.target.value }, "target")} />
+                    </div>
+                    {!!rec.target?.trim() && (
+                      <>
+                        <div className="grid gap-1.5">
+                          <Label htmlFor="card-direction" className="text-sm font-normal">{t("Better when")}</Label>
+                          <Select value={rec.direction ?? "Higher is better"} onValueChange={(v) => setRec({ direction: v as CardDirection })}>
+                            <SelectTrigger id="card-direction" className="h-9 w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Higher is better">{t("Higher is better")}</SelectItem>
+                              <SelectItem value="Lower is better">{t("Lower is better")}</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="grid gap-1.5">
+                          <Label htmlFor="card-tolerance" className="text-sm font-normal">{t("At risk within (%)")}</Label>
+                          <Input id="card-tolerance" type="number" inputMode="decimal" min={0} max={100} placeholder="10" className="h-9" value={rec.tolerance_percent ?? ""} onChange={(e) => setRec({ tolerance_percent: e.target.value }, "tolerance_percent")} />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <Messages list={[...issuesAt(issues, "target"), ...issuesAt(issues, "direction"), ...issuesAt(issues, "tolerance_percent")]} />
                 </Section>
                 <Section title={t("Accent colour")} action={rec.color ? <Button type="button" variant="ghost" size="sm" onClick={() => setRec({ color: null })}>{t("Use the theme")}</Button> : undefined}>
                   <Label className="flex w-fit items-center gap-2 text-sm font-normal">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CardRecord, ChartRecord, DashboardRecord, FieldCatalog } from "@/lib/studio";
+import { emptyDraft, type CardRecord, type ChartRecord, type DashboardRecord, type FieldCatalog } from "@/lib/studio";
 import { stableJson } from "./history";
 import { asRecordIssue, blankCard, blankChart, blockKey, cardDraft, cardIssuesLocal, cardRecord, chartDraft, chartIssuesLocal, chartRecord, dashboardBody, dashboardDraft } from "./records";
 
@@ -124,5 +124,15 @@ describe("dashboards", () => {
     const [a] = dashboardDraft(dash).layout;
     expect(blockKey(a)).toBe(blockKey({ ...a, x: 9, y: 4, w: 3 }));
     expect(blockKey(a)).not.toBe(blockKey({ ...a, chart: "c2" } as typeof a));
+  });
+});
+
+describe("a card's target (S8-2)", () => {
+  const base = { rec: { label: "Open", sharing: "private" as const, format: "int" as const, spec: { entity: "Ticket" } as never }, query: emptyDraft("Ticket", "group_by") };
+  it("sends the target with its direction and band, or none of the three", () => {
+    const none = cardRecord({ ...base, rec: { ...base.rec, target: " ", direction: "Lower is better", tolerance_percent: "5" } });
+    expect([none.target, none.direction, none.tolerance_percent]).toEqual([null, null, null]);
+    const set = cardRecord({ ...base, rec: { ...base.rec, target: " 40 ", tolerance_percent: "" } });
+    expect([set.target, set.direction, set.tolerance_percent]).toEqual(["40", "Higher is better", null]);
   });
 });
