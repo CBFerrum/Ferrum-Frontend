@@ -23,7 +23,8 @@
 //              Ferrum server with FERRUM_DEV_UI=true, `ferrum-app dev --ui http://localhost:5173`
 //              serves the app's pages from it, behind the real session, bar and bootstrap
 //   typecheck  TypeScript over src/, with this checkout's packages and libraries
-//   test       the interface's tests (vitest), as Ferrum-Frontend runs its own
+//   test       the interface's tests (vitest), as Ferrum-Frontend runs its own, the kit's setup
+//              (testsetup.mjs: data routers under Node 24 and jsdom) first, before the app's own
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -156,7 +157,13 @@ switch (process.argv[2]) {
     break;
   case "test": {
     const { startVitest } = await tool("vitest/dist/node.js");
-    const vitest = await startVitest("test", process.argv.slice(3), { config: false, run: true, watch: false, root: ui, passWithNoTests: true }, await appConfig());
+    // The kit's setup (testsetup.mjs) runs first for every app, before any of the app's own.
+    const config = await appConfig();
+    const setup = fileURLToPath(new URL("./testsetup.mjs", import.meta.url));
+    const own = [config.test?.setupFiles ?? []].flat().filter((f) => f !== setup);
+    config.test = { ...config.test, setupFiles: [setup, ...own] };
+    config.server = { ...config.server, fs: { ...config.server?.fs, allow: [...(config.server?.fs?.allow ?? []), web] } };
+    const vitest = await startVitest("test", process.argv.slice(3), { config: false, run: true, watch: false, root: ui, passWithNoTests: true }, config);
     await vitest?.close();
     if (!vitest || vitest.state.getCountOfFailedTests() > 0 || process.exitCode) process.exit(1);
     break;
