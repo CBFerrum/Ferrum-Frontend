@@ -704,20 +704,20 @@ export interface CapabilityData {
   rows?: ResultRow[];
 }
 
-/** A query operation a capability tile may show (`GET /api/app/studio/catalog?effect=query`). ASSUMED shape. */
+/** A query operation a capability tile may show (`GET /api/app/studio/catalog?effect=query`: the kernel's catalog
+ *  entries, of which these fields are read). Its record is picked by one of the entity's `unique` fields (entity meta). */
 export interface QueryCapability {
   id: string;
   label: string;
   /** The entity its `id` input names, when it reads one record. */
   entity?: string | null;
-  /** That entity's unique fields, one of which picks the record. */
-  unique_fields?: string[];
 }
 
 const s8 = {
-  /** S8-2 `studio.dashboard.duplicate`, through the record's action: one key per press, so a repeat answers the same copy. */
+  /** S8-2 `studio.dashboard.duplicate`, a collection action (platform-s8 STATE: a record action's gate would admit only a
+   *  Studio User's own items): one key per press, so a repeat answers the same copy. */
   duplicateDashboard: (id: string, params: { label?: string; deep?: boolean }, key: string = newKey()) =>
-    api.post<{ id: string }>(docPath("Dashboard", id, "actions", "duplicate"), params, { idempotencyKey: key }),
+    api.post<{ id: string }>("/api/v1/Dashboard/_actions/duplicate", { dashboard: id, ...params }, { idempotencyKey: key }),
   /** Query operations the caller may call, for the block dialog. */
   queryCapabilities: async (signal?: AbortSignal) =>
     (await api.get<{ capabilities: QueryCapability[] }>("/api/app/studio/catalog", { effect: "query" }, signal)).capabilities,

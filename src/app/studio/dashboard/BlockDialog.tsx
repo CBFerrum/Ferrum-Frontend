@@ -206,7 +206,9 @@ const VIEWS: { value: CapabilityView; label: () => string }[] = [
 function CapabilityForm({ b, onChange, id }: { b: CapabilityBlock; onChange: (b: CapabilityBlock) => void; id: string }) {
   const caps = useQuery({ queryKey: ["studio", "capabilities", "query"], queryFn: ({ signal }) => studio.queryCapabilities(signal), staleTime: 60_000 });
   const cap = caps.data?.find((c) => c.id === b.capability);
-  const [key, value] = Object.entries(b.record ?? {})[0] ?? [cap?.unique_fields?.[0] ?? "", ""];
+  const meta = useEntityMeta(cap?.entity ?? undefined);
+  const unique = (meta.data?.fields ?? []).filter((f) => f.unique).map((f) => f.name);
+  const [key, value] = Object.entries(b.record ?? {})[0] ?? [unique[0] ?? "", ""];
   return (
     <div className="grid gap-3">
       <div className="grid gap-1.5">
@@ -233,7 +235,7 @@ function CapabilityForm({ b, onChange, id }: { b: CapabilityBlock; onChange: (b:
         )}
         {caps.data && !caps.data.length && <p className="text-xs text-muted-foreground">{tr("No installed app offers an operation that only reads.")}</p>}
       </div>
-      {!!cap?.entity && !!cap.unique_fields?.length && (
+      {!!cap?.entity && unique.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <Label htmlFor={`${id}-key`}>{tr("Record found by")}</Label>
@@ -242,9 +244,9 @@ function CapabilityForm({ b, onChange, id }: { b: CapabilityBlock; onChange: (b:
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {cap.unique_fields.map((f) => (
-                  <SelectItem key={f} value={f}>
-                    {isolate(f)}
+                {(meta.data?.fields ?? []).filter((f) => f.unique).map((f) => (
+                  <SelectItem key={f.name} value={f.name}>
+                    {isolate(f.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -252,7 +254,7 @@ function CapabilityForm({ b, onChange, id }: { b: CapabilityBlock; onChange: (b:
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`${id}-value`}>{tr("Value")}</Label>
-            <Input id={`${id}-value`} value={String(value ?? "")} onChange={(e) => onChange({ ...b, record: { [key || cap.unique_fields![0]]: e.target.value } })} />
+            <Input id={`${id}-value`} value={String(value ?? "")} onChange={(e) => onChange({ ...b, record: { [key || unique[0]]: e.target.value } })} />
           </div>
         </div>
       )}

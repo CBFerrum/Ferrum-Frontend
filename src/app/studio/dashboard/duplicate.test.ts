@@ -11,8 +11,8 @@ it("duplicate_calls_the_operation_with_one_key_per_click", async () => {
   expect(await studio.duplicateDashboard("d1", { deep: true })).toEqual({ id: "d2" });
   await studio.duplicateDashboard("d1", { deep: false });
   expect(calls.map((c) => [c.url, c.init.method, JSON.parse(String(c.init.body))])).toEqual([
-    ["/api/v1/Dashboard/d1/actions/duplicate", "POST", { deep: true }],
-    ["/api/v1/Dashboard/d1/actions/duplicate", "POST", { deep: false }],
+    ["/api/v1/Dashboard/_actions/duplicate", "POST", { dashboard: "d1", deep: true }],
+    ["/api/v1/Dashboard/_actions/duplicate", "POST", { dashboard: "d1", deep: false }],
   ]);
   const key = (c: { init: RequestInit }) => new Headers(c.init.headers).get("Idempotency-Key");
   expect(key(calls[0])).toBeTruthy();

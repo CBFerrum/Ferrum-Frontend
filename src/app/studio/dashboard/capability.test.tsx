@@ -20,7 +20,10 @@ async function open(block: Parameters<typeof BlockDialog>[0]["block"]) {
   const urls: string[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     urls.push(String(url));
-    return new Response(JSON.stringify({ capabilities: [{ id: "metrics.metric.value", label: "A metric's value", entity: "Metric", unique_fields: ["metric_name"] }] }), { status: 200, headers: { "content-type": "application/json" } });
+    const body = String(url).includes("/meta/") || String(url).includes("Metric")
+      ? { name: "Metric", label: "Metric", fields: [{ name: "metric_name", label: "Metric Name", type: "data", unique: true }], permissions: {} }
+      : { capabilities: [{ id: "metrics.metric.value", label: "A metric's value", entity: "Metric" }] };
+    return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   }));
   const onSave = vi.fn();
   const root = createRoot(document.body.appendChild(document.createElement("div")));
@@ -36,7 +39,8 @@ const apply = async () => {
 
 it("capability_block_dialog_lists_query_operations_only", async () => {
   const { urls, onSave, root } = await open(blankBlock("capability"));
-  expect(urls).toEqual(["/api/app/studio/catalog?effect=query"]);
+  expect(urls[0]).toBe("/api/app/studio/catalog?effect=query");
+  expect(urls.filter((u) => u.includes("catalog"))).toHaveLength(1);
   await apply();
   expect(onSave).not.toHaveBeenCalled();
   expect(document.body.textContent).toContain("Choose the operation it shows");
