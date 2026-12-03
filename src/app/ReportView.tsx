@@ -3,7 +3,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { api, saveBlob } from "../lib/api";
 import { formatDate, formatMoment, formatValue, humanize, isDecimalString, NUMERIC_TYPES, todayIso } from "../lib/format";
 import { useMe, useReports, type Me, type ReportDef, type ReportParam } from "../lib/meta";
@@ -18,7 +18,18 @@ interface Column {
   label?: string;
   type?: string;
 }
-type Row = Record<string, unknown> & { _indent?: number; _bold?: boolean; _titles?: Record<string, string> };
+/** `_drill` (S8): the report and parameters a row opens, linked from its first cell (a financial statement's account to
+ *  its general ledger). */
+type Row = Record<string, unknown> & { _indent?: number; _bold?: boolean; _titles?: Record<string, string>; _drill?: { report: string; params?: Record<string, unknown> } | null };
+
+/** Where a row's `_drill` leads: that report, run with those parameters (none that is empty). */
+export function drillHref(drill: Row["_drill"]): string | null {
+  if (!drill?.report) return null;
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(drill.params ?? {})) if (v != null && v !== "") q.set(k, String(v));
+  q.set("run", "1");
+  return `/r/${encodeURIComponent(drill.report)}?${q}`;
+}
 interface ReportResult {
   name?: string;
   label?: string;
@@ -267,7 +278,7 @@ function ReportTable({ data }: { data: ReportResult }) {
                     className={cn(isNumeric(c) && "num", isNumeric(c) && figureTone(r[c.name]))}
                     style={j === 0 && r._indent ? { paddingInlineStart: `${0.75 + Number(r._indent) * 1.25}rem` } : undefined}
                   >
-                    {isolate(display(c, r))}
+                    {j === 0 && drillHref(r._drill) ? <Link to={drillHref(r._drill)!}>{isolate(display(c, r))}</Link> : isolate(display(c, r))}
                   </td>
                 ))}
               </tr>

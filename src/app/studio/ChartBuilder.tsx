@@ -332,7 +332,7 @@ function ChartEditor({
             )}
             <Messages list={issuesAt(issues, "chart_type")} />
           </Section>
-          <AxesSettings type={rec.chart_type} columns={columns} x={rec.x_field ?? null} y={rec.y_fields ?? []} onX={(x_field) => setRec({ x_field })} onY={(y_fields) => setRec({ y_fields })} issues={issues} />
+          <AxesSettings type={rec.chart_type} columns={columns} x={rec.x_field ?? null} y={rec.y_fields ?? []} onX={(x_field) => setRec({ x_field })} onY={(y_fields) => setRec({ y_fields })} issues={issues} group={rec.group_field ?? null} onGroup={(group_field) => setRec({ group_field })} />
           <ColorsSettings colors={rec.colors ?? []} labels={seriesLabels(rec, preview.data?.data)} onChange={(colors, key) => setRec({ colors }, key)} issues={issues} />
         </TabsContent>
         <TabsContent value="settings" className="grid gap-5 pt-3">
@@ -520,11 +520,11 @@ function BuiltinSettings({
   );
 }
 
-function AxesSettings({ type, columns, x, y, onX, onY, issues }: { type: ChartType; columns: ResultColumn[] | undefined; x: string | null; y: string[]; onX: (x: string | null) => void; onY: (y: string[] | null) => void; issues: Issue[] }) {
+function AxesSettings({ type, columns, x, y, onX, onY, issues, group, onGroup }: { type: ChartType; columns: ResultColumn[] | undefined; x: string | null; y: string[]; onX: (x: string | null) => void; onY: (y: string[] | null) => void; issues: Issue[]; group: string | null; onGroup: (g: string | null) => void }) {
   if (!columns) return <Section title={tr("Axes")} hint={tr("The preview's columns appear here once it runs.")}>{null}</Section>;
   const axes = axisColumns(columns);
   const values = valueColumns(columns);
-  const single = ["pie", "donut", "percentage", "funnel", "number", "heatmap"].includes(type);
+  const single = ["pie", "donut", "percentage", "funnel", "number", "heatmap", "matrix"].includes(type);
   const toggle = (name: string, on: boolean) => {
     const current = y.length ? y : [];
     const next = single ? (on ? [name] : []) : on ? [...current, name] : current.filter((n) => n !== name);
@@ -534,7 +534,7 @@ function AxesSettings({ type, columns, x, y, onX, onY, issues }: { type: ChartTy
     <Section title={tr("Axes")} hint={type === "scatter" ? tr("The first value runs along the x axis, the second up the y axis.") : undefined}>
       {type !== "number" && axes.length > 0 && (
         <div className="grid gap-1">
-          <Label className="text-xs font-normal text-muted-foreground">{type === "pie" || type === "donut" || type === "percentage" || type === "funnel" ? tr("Slices") : tr("X axis")}</Label>
+          <Label className="text-xs font-normal text-muted-foreground">{type === "pie" || type === "donut" || type === "percentage" || type === "funnel" ? tr("Slices") : type === "matrix" ? tr("Columns") : tr("X axis")}</Label>
           <Select value={x ?? AUTO} onValueChange={(v) => onX(v === AUTO ? null : v)}>
             <SelectTrigger className="h-9 w-full" aria-label={tr("X axis")}>
               <SelectValue />
@@ -549,6 +549,25 @@ function AxesSettings({ type, columns, x, y, onX, onY, issues }: { type: ChartTy
             </SelectContent>
           </Select>
           <Messages list={issuesAt(issues, "x_field")} />
+        </div>
+      )}
+      {type === "matrix" && axes.length > 1 && (
+        <div className="grid gap-1">
+          <Label className="text-xs font-normal text-muted-foreground">{tr("Rows")}</Label>
+          <Select value={group ?? AUTO} onValueChange={(v) => onGroup(v === AUTO ? null : v)}>
+            <SelectTrigger className="h-9 w-full" aria-label={tr("Rows")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={AUTO}>{tr("Automatic (the other grouping)")}</SelectItem>
+              {axes.filter((c) => c.name !== x).map((c) => (
+                <SelectItem key={c.name} value={c.name}>
+                  {isolate(columnLabel(c))}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Messages list={issuesAt(issues, "group_field")} />
         </div>
       )}
       <fieldset className="grid gap-1.5">

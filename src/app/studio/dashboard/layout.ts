@@ -25,6 +25,7 @@ export const DEFAULT_SIZE: Record<BlockType, { w: number; h: number }> = {
   list: { w: 6, h: 7 },
   markdown: { w: 6, h: 4 },
   heading: { w: 12, h: 1 },
+  capability: { w: 3, h: 4 },
 };
 
 export const MIN_SIZE: Record<BlockType, { w: number; h: number }> = {
@@ -34,6 +35,7 @@ export const MIN_SIZE: Record<BlockType, { w: number; h: number }> = {
   list: { w: 3, h: 3 },
   markdown: { w: 2, h: 1 },
   heading: { w: 2, h: 1 },
+  capability: { w: 2, h: 3 },
 };
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), hi);

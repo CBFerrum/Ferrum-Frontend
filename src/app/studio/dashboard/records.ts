@@ -53,6 +53,7 @@ export function chartRecord({ rec, query }: ChartDraft): ChartRecord {
     builtin_report: source === "builtin" ? rec.builtin_report || null : null,
     builtin_params: source === "builtin" && Object.keys(params).length ? params : null,
     x_field: rec.x_field || null,
+    group_field: rec.chart_type === "matrix" ? rec.group_field || null : null,
     y_fields: blank(rec.y_fields, (v) => !v.length),
     colors: blank(rec.colors, (v) => !v.length),
     accepts: blank(rec.accepts, (v) => !Object.keys(v).length),
@@ -106,7 +107,16 @@ export function cardRecord({ rec, query }: CardDraft): CardRecord {
     color: rec.color || null,
     accepts: blank(rec.accepts, (v) => !Object.keys(v).length),
     roles: rec.sharing === "roles" ? (rec.roles ?? []) : [],
+    ...cardTarget(rec),
   };
+}
+
+/** S8-2: a target with its direction and band, or none of the three. */
+function cardTarget(rec: CardRecord): Pick<CardRecord, "target" | "direction" | "tolerance_percent"> {
+  const target = rec.target?.trim();
+  if (!target) return { target: null, direction: null, tolerance_percent: null };
+  const tol = String(rec.tolerance_percent ?? "").trim();
+  return { target, direction: rec.direction ?? "Higher is better", tolerance_percent: tol === "" ? null : tol };
 }
 
 export const blankCard = (sp: URLSearchParams = new URLSearchParams()): CardRecord => ({ label: "", sharing: "private", format: "int", spec: buildSpec(emptyDraft(sp.get("entity") ?? "", "group_by")) });
@@ -126,6 +136,7 @@ export function dashboardDraft(r: DashboardRecord): DashboardEdit {
     description: r.description ?? null,
     sharing: r.sharing,
     roles: (r.roles ?? []).map((x) => ({ role: x.role })),
+    people: (r.people ?? []).map((x) => ({ email: x.email })),
     module: r.module ?? null,
     refresh_interval: r.refresh_interval ?? 0,
     filters: r.filters ?? [],
@@ -140,6 +151,7 @@ export function dashboardBody(d: DashboardEdit): DashboardRecord {
     description: d.description?.trim() || null,
     sharing: d.sharing,
     roles: d.sharing === "roles" ? (d.roles ?? []) : [],
+    people: d.people ?? [],
     module: d.module || null,
     refresh_interval: d.refresh_interval ?? 0,
     filters: d.filters.map(cleanFilterDef),

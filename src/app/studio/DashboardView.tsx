@@ -20,9 +20,12 @@ import {
   LayoutDashboard,
   Link2,
   List,
+  Monitor,
   Move,
   Pencil,
+  Plug,
   Plus,
+  Printer,
   RefreshCw,
   Scaling,
   Settings2,
@@ -60,7 +63,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/ui/kit";
 import { ChartBuilder } from "./ChartBuilder";
@@ -77,7 +79,7 @@ import { mergeRecord, stableJson, useHistory } from "./dashboard/history";
 import { addItem, describePlace, mergeLayouts, moveBy, normalize, removeItem, resizeBy, updateBlock, withIds, type Placed } from "./dashboard/layout";
 import { blockKey, blockOf, dashboardBody, dashboardDraft, type DashboardEdit } from "./dashboard/records";
 import { CardById, ChartById, useCanWrite, WidgetEnvProvider, WidgetFrame, WidgetView, type WidgetEnv } from "./dashboard/Widget";
-import { EmptyBlock, ErrorBlock, PageHeader, useConfirm, useUnsavedGuard } from "./dashboard/ui";
+import { EmptyBlock, ErrorBlock, GridSkeleton, PageHeader, useConfirm, useUnsavedGuard } from "./dashboard/ui";
 import { t as tr, isolate } from "@ferrum/client";
 
 export function DashboardViewPage() {
@@ -100,15 +102,6 @@ function UpdatedAgo({ at, fetching, refresh }: { at: number; fetching: boolean; 
   );
 }
 
-function GridSkeleton() {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="status" aria-label={tr("Loading the dashboard")}>
-      {[3, 3, 3, 3, 6, 6].map((w, i) => (
-        <Skeleton key={i} className={cn("h-32 rounded-lg", w === 6 ? "col-span-2 h-72" : "")} />
-      ))}
-    </div>
-  );
-}
 
 function DashboardScreen({ id }: { id: string }) {
   const [sp, setSp] = useSearchParams();
@@ -204,11 +197,12 @@ function DashboardViewer({
   // Widgets re-render with their data only (not with the header's state).
   const grid = useMemo(() => <GridView items={data.items} render={(it) => <WidgetView widget={it.widget} />} />, [data.items]);
 
-  const duplicate = async () => {
+  // S8-2 `studio.dashboard.duplicate`: a new key per press, so a retried request answers the same copy.
+  const duplicate = async (deep = false) => {
     try {
-      const full = await studio.get("dashboards", id);
-      const copy = await studio.save("dashboards", duplicateOf(full));
-      toast(tr("Copy made"));
+      const copy = await studio.duplicateDashboard(id, { deep });
+      // The copy holds only what the caller may open (and tiles of operations they can use): it may hold less.
+      toast(deep ? tr("Copy made, with copies of the charts and cards you may open. Any you may not open were left out.") : tr("Copy made. Anything on it you may not open was left out."));
       navigate(`/studio/dashboards/${copy.id}?edit=1`);
     } catch (e) {
       toast(errorMessage(e), "error");
@@ -267,10 +261,25 @@ function DashboardViewer({
                   <Share2 /> {tr("Copy link")}
                 </DropdownMenuItem>
                 {canWrite.dashboards && (
-                  <DropdownMenuItem onSelect={() => void duplicate()}>
-                    <Copy /> {tr("Make a copy")}
-                  </DropdownMenuItem>
+                  <>
+                    <DropdownMenuItem onSelect={() => void duplicate()}>
+                      <Copy /> {tr("Make a copy")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void duplicate(true)}>
+                      <Copy /> {tr("Make a copy with its charts")}
+                    </DropdownMenuItem>
+                  </>
                 )}
+                <DropdownMenuItem asChild>
+                  <Link to={`/studio/dashboards/${id}/display`}>
+                    <Monitor /> {tr("Show on a screen")}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to={`/studio/dashboards/${id}/display?print=1`}>
+                    <Printer /> {tr("Print")}
+                  </Link>
+                </DropdownMenuItem>
                 {editable && (
                   <>
                     <DropdownMenuSeparator />
@@ -551,6 +560,10 @@ function DashboardEditor({ record, view, onExit }: { record: DashboardRecord; vi
       <ChartById id={it.chart} handle={handle(it)} editMenu={menu(it)} />
     ) : it.type === "card" ? (
       <CardById id={it.card} handle={handle(it)} editMenu={menu(it)} />
+    ) : it.type === "capability" ? (
+      <WidgetFrame title={isolate(it.label)} label={it.label} handle={handle(it)} menu={menu(it)}>
+        <p className="text-sm text-muted-foreground">{tr("What the operation answers appears here once the dashboard is saved.")}</p>
+      </WidgetFrame>
     ) : it.type === "list" ? (
       <WidgetFrame title={it.label || tr("Record list")} label={it.label || tr("Record list")} handle={handle(it)} menu={menu(it)}>
         <p className="text-sm text-muted-foreground">{tr("The latest records appear here once the dashboard is saved.")}</p>
@@ -621,6 +634,9 @@ function DashboardEditor({ record, view, onExit }: { record: DashboardRecord; vi
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setEditing({ block: blankBlock("list") })}>
                   <List /> {isolate(OWN_TITLE.list)}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setEditing({ block: blankBlock("capability") })}>
+                  <Plug /> {isolate(OWN_TITLE.capability)}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

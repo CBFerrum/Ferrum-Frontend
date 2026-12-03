@@ -11,3 +11,5 @@ export { CollabPanel, Composer, usePeople, type Person } from "../../../src/app/
 export { LinkInput, LinkTitle, useLinkTitle } from "../../../src/app/widgets";
 export { RecordFields, useRecord } from "../../../src/app/list/RecordPeek";
 export { Related } from "../../../src/app/list/Related";
+export { DashboardPanel, type DashboardPanelProps } from "../../../src/app/studio/dashboard/DashboardPanel";
+export { ChartView } from "../../../src/app/studio/dashboard/ChartView";

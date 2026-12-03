@@ -23,7 +23,7 @@ const SHARING: { value: Sharing; label: string; hint: string }[] = [
 ];
 const NONE = "__none";
 
-type Common = Pick<StudioRecord, "label" | "description" | "sharing" | "roles" | "module">;
+type Common = Pick<StudioRecord, "label" | "description" | "sharing" | "roles" | "module" | "people">;
 
 /** A list typed as text separated by commas, applied when the field is left (undo shows up here too). */
 export function ListInput({ value, onChange, ...rest }: Omit<ComponentProps<typeof Input>, "value" | "onChange"> & { value: string[]; onChange: (list: string[]) => void }) {
@@ -77,6 +77,11 @@ export function SharingFields({ value, onChange, issues }: { value: Common; onCh
     const known = new Map((value.roles ?? []).map((r) => [r.role, r.id]));
     onChange({ roles: names.map((role) => (known.get(role) ? { id: known.get(role), role } : { role })) }, "roles");
   };
+  // S8-1: people by address, whatever `sharing` says; an address keeps its row (and id) when it stays.
+  const setPeople = (emails: string[]) => {
+    const known = new Map((value.people ?? []).map((p) => [p.email.toLowerCase(), p.id]));
+    onChange({ people: emails.map((email) => (known.get(email.toLowerCase()) ? { id: known.get(email.toLowerCase()), email } : { email })) }, "people");
+  };
   return (
     <Section title={tr("Sharing")} hint={tr("The data inside is always computed with each viewer's own permissions.")}>
       <RadioGroup value={value.sharing} onValueChange={(v) => onChange({ sharing: v as Sharing })} aria-label={tr("Who can open it")} className="gap-2">
@@ -110,6 +115,20 @@ export function SharingFields({ value, onChange, issues }: { value: Common; onCh
           <Messages list={issuesAt(issues, "roles")} />
         </div>
       )}
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${id}-people`}>{tr("People")}</Label>
+        <ListInput
+          id={`${id}-people`}
+          type="text"
+          inputMode="email"
+          value={(value.people ?? []).map((p) => p.email)}
+          placeholder={tr("ann@example.com, bo@example.com")}
+          onChange={setPeople}
+          aria-invalid={issuesAt(issues, "people").length > 0 || undefined}
+        />
+        <p className="text-xs text-muted-foreground">{tr("These people open it whatever its sharing says. Separate addresses with commas.")}</p>
+        <Messages list={issuesAt(issues, "people")} />
+      </div>
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-module`}>{tr("Module")}</Label>
         <Select value={value.module || NONE} onValueChange={(m) => onChange({ module: m === NONE ? null : m })}>

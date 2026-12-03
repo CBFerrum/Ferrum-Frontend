@@ -260,8 +260,12 @@ export interface StudioRecord {
   roles?: { id?: string; role: string }[];
   module?: string | null;
   description?: string | null;
-  /** Shipped by a package: it cannot be changed (duplicate it to customize). */
+  /** Shipped by a package: it cannot be changed (duplicate it to customize); its sharing still can. */
   is_standard?: boolean;
+  /** S8-1: people (by e-mail) who open it whatever `sharing` says. */
+  people?: StudioPerson[];
+  /** S8-1: the package that ships it (standard items only). */
+  package?: string | null;
   created_at?: string;
   created_by?: string;
   updated_at?: string;
@@ -270,7 +274,7 @@ export interface StudioRecord {
 }
 
 export type ReportKind = "table" | "group_by" | "pivot" | "chart";
-export type ChartType = "bar" | "stacked_bar" | "line" | "area" | "pie" | "donut" | "percentage" | "heatmap" | "scatter" | "funnel" | "number";
+export type ChartType = "bar" | "stacked_bar" | "line" | "area" | "pie" | "donut" | "percentage" | "heatmap" | "scatter" | "funnel" | "number" | "matrix" | "table";
 export type ChartSource = "query" | "report" | "builtin";
 export type CardFormat = "int" | "decimal" | "currency" | "percent";
 export type FormatStyle = "number" | "int" | "currency" | "percent" | "bar";
@@ -338,8 +342,10 @@ export interface ChartRecord extends StudioRecord {
   /** Source `builtin`: a report name from `/api/reports` and its text parameters. */
   builtin_report?: string | null;
   builtin_params?: Record<string, string> | null;
-  /** Defaults to the first dimension. */
+  /** Defaults to the first dimension (a matrix's columns). */
   x_field?: string | null;
+  /** S8-2, `matrix` only: the second dimension, its rows. */
+  group_field?: string | null;
   /** Defaults to every measure. */
   y_fields?: string[] | null;
   colors?: string[] | null;
@@ -358,6 +364,11 @@ export interface CardRecord extends StudioRecord {
   sparkline?: Bucket | null;
   color?: string | null;
   accepts?: Accepts | null;
+  /** S8-2: what the number should reach in the card's own period (a decimal string). */
+  target?: string | null;
+  direction?: CardDirection | null;
+  /** How far from the target is still At risk rather than Off track (0-100, default 10). */
+  tolerance_percent?: string | number | null;
 }
 
 export type FilterType = "link" | "select" | "data" | "check" | "date" | "date_range";
@@ -454,7 +465,7 @@ export interface OnboardingBlock {
 
 export type Block = ShortcutBlock | LinksBlock | ChartBlock | CardBlock | ListBlock | MarkdownBlock | HeadingBlock | OnboardingBlock;
 /** Dashboards hold charts, cards, shortcuts, markdown, headings and lists. */
-export type DashboardBlock = Exclude<Block, LinksBlock | OnboardingBlock>;
+export type DashboardBlock = Exclude<Block, LinksBlock | OnboardingBlock> | CapabilityBlock;
 /** A widget on the 12-column grid: x 0-11, x + w ≤ 12, h 1-100; items may not overlap. `i` is assigned on save when missing. */
 export type GridItem = DashboardBlock & { i?: string; x: number; y: number; w: number; h: number };
 /** A space block; `width` is 1-12 columns. */
@@ -504,6 +515,8 @@ export type StudioListRow<K extends StudioKind = StudioKind> = {
 
 export interface ListFilter {
   module?: string;
+  /** S8-1: items a package ships. */
+  package?: string;
   /** Base entity. */
   entity?: string;
 }
@@ -586,6 +599,10 @@ export interface CardWidgetData {
   /** Null when the previous value is zero. */
   delta_percent?: string | null;
   direction?: "up" | "down" | "flat";
+  /** S8-2: the card's target and its status (P1), when it has one. */
+  target?: string | null;
+  status?: TargetStatus | null;
+  as_of?: string | null;
 }
 
 /** A block resolved for the viewer: what they cannot read is left out; a broken one carries `error`. */
@@ -618,10 +635,12 @@ export type ResolvedWidget =
       title?: string | null;
       steps: { label: string; description?: string | null; url?: string | null; entity?: string; done?: boolean; error?: WidgetError }[];
     }
+  | ({ type: "capability"; error?: undefined } & CapabilityData)
+  | { type: "capability"; label: string; view: CapabilityView; error: WidgetError }
   | { type?: undefined; error: WidgetError };
 
 export interface DashboardData {
-  dashboard: Summary & { refresh_interval?: number; filters: FilterDef[] };
+  dashboard: Summary & { refresh_interval?: number; filters: FilterDef[]; package?: string | null };
   /** The effective filter values: defaults, overridden by what was sent. */
   filters: FilterValues;
   items: { i: string; x: number; y: number; w: number; h: number; widget: ResolvedWidget }[];
@@ -631,6 +650,85 @@ export interface SpaceData {
   space: Summary & { icon?: string | null; sequence?: number };
   blocks: (ResolvedWidget & { width?: number })[];
 }
+
+// ───────────────────────────── S8 shapes (gapclose/design/S8-dashboards.md) ─────────────────────────────
+// Written before Ferrum S8-1..3 landed: every shape and address here is the design's, ASSUMED until the platform's
+// slices are on main (gapclose/reports/frontend-STATE.md lists them). A changed shape is an edit here only.
+
+/** S8-1 `StudioPerson`: a person an item is shared with, by e-mail. */
+export interface StudioPerson {
+  id?: string;
+  email: string;
+}
+
+/** S8-2 `NumberCard.direction`. */
+export type CardDirection = "Higher is better" | "Lower is better";
+/** S8-2 P1: a card's or a capability tile's place against its target. */
+export type TargetStatus = "on_track" | "at_risk" | "off_track";
+
+export type CapabilityView = "number" | "series" | "table";
+
+/** S8-2 `Block::Capability`: what a query operation answers, invoked as the viewer. */
+export interface CapabilityBlock {
+  type: "capability";
+  label: string;
+  /** "metrics.metric.value" */
+  capability: string;
+  /** One unique field of the capability's entity and its value: `{metric_name: "Revenue"}`. */
+  record?: Record<string, unknown>;
+  params?: Record<string, unknown>;
+  view: CapabilityView;
+  format?: CardFormat | null;
+  target?: string | null;
+  direction?: "higher" | "lower" | null;
+  tolerance_percent?: string | number | null;
+}
+
+/** A resolved capability tile (P5): the operation's answer plus the block's label, view and format. */
+export interface CapabilityData {
+  label: string;
+  view: CapabilityView;
+  format?: CardFormat | null;
+  /** `number` */
+  value?: string | null;
+  unit?: string | null;
+  as_of?: string | null;
+  stale?: unknown[];
+  drill_down?: DrillDown | null;
+  target?: string | null;
+  status?: TargetStatus | null;
+  /** `series` */
+  points?: { start: string; value: string | null; partial?: boolean }[];
+  /** `table`: a Studio result. */
+  columns?: ResultColumn[];
+  rows?: ResultRow[];
+}
+
+/** A query operation a capability tile may show (`GET /api/app/studio/catalog?effect=query`: the kernel's catalog
+ *  entries, of which these fields are read). Its record is picked by one of the entity's `unique` fields (entity meta). */
+export interface QueryCapability {
+  id: string;
+  label: string;
+  /** The entity its `id` input names, when it reads one record. */
+  entity?: string | null;
+}
+
+/** `studio.dashboard.data`, `studio.dashboard_chart.data`, `studio.number_card.data`. */
+export const isStudioData = (capability: string) => capability.startsWith("studio.") && capability.endsWith(".data");
+
+/** The platform refuses a member who holds no Studio role the data operations for now (a kernel need is recorded). */
+export const noDataAccess = (e: unknown) => e instanceof ApiError && e.status === 403;
+
+const s8 = {
+  /** S8-2 `studio.dashboard.duplicate`, a collection action (platform-s8 STATE: a record action's gate would admit only a
+   *  Studio User's own items): one key per press, so a repeat answers the same copy. */
+  duplicateDashboard: (id: string, params: { label?: string; deep?: boolean }, key: string = newKey()) =>
+    api.post<{ id: string }>("/api/v1/Dashboard/_actions/duplicate", { dashboard: id, ...params }, { idempotencyKey: key }),
+  /** Query operations the caller may call, for the block dialog (the kernel's `Effect::Query` is "query"); never Studio's own
+   *  data operations: a tile shows one figure, and a tile never runs inside a tile (the platform refuses both). */
+  queryCapabilities: async (signal?: AbortSignal) =>
+    (await api.get<{ capabilities: QueryCapability[] }>("/api/app/studio/catalog", { effect: "query" }, signal)).capabilities.filter((c) => !isStudioData(c.id)),
+};
 
 // ───────────────────────────── client ─────────────────────────────
 
@@ -653,7 +751,7 @@ export const studio = {
   },
   /** Records of one kind the caller may open. */
   list: async <K extends StudioKind>(kind: K, filter: ListFilter = {}, signal?: AbortSignal) =>
-    (await api.get<{ rows: StudioListRow<K>[] }>(`${BASE}/${kind}`, { module: filter.module, entity: filter.entity }, signal)).rows,
+    (await api.get<{ rows: StudioListRow<K>[] }>(`${BASE}/${kind}`, { module: filter.module, entity: filter.entity, package: filter.package }, signal)).rows,
   /** The whole record, for editing (viewers who did not create it open it through the data endpoints). */
   get: <K extends StudioKind>(kind: K, id: string, signal?: AbortSignal) => api.get<StudioRecords[K]>(docPath(STUDIO_ENTITY[kind], id), undefined, signal),
   /** Creates (no id) or updates (If-Match on `version`: a 409 means someone saved first). Invalid settings come back as a 422 with field errors (`fieldIssues`). */
@@ -674,6 +772,7 @@ export const studio = {
   previewChart: (req: PreviewRequest<ChartRecord>, signal?: AbortSignal) => api.post<ChartWidgetData>(`${BASE}/charts/preview`, req, { signal }),
   previewCard: (req: PreviewRequest<CardRecord>, signal?: AbortSignal) => api.post<CardWidgetData>(`${BASE}/cards/preview`, req, { signal }),
   dashboardData: (id: string, values: FilterValues = {}, signal?: AbortSignal) => api.post<DashboardData>(`${BASE}/dashboards/${enc(id)}/data`, { values }, { signal }),
+  ...s8,
   spaceData: (id: string, signal?: AbortSignal) => api.get<SpaceData>(`${BASE}/spaces/${enc(id)}/data`, undefined, signal),
 };
 
@@ -784,6 +883,26 @@ export const useDashboardData = (id: string | undefined, values: FilterValues = 
       return s >= 30 ? s * 1000 : false;
     },
   });
+
+/** A dashboard on a screen (S8 display): reads again every `max(refresh_interval, 30)` seconds, hidden or not, and keeps
+ *  the last data when a refresh fails. */
+export const displayInterval = (refreshSeconds: number | undefined) => Math.max(refreshSeconds ?? 0, 30) * 1000;
+export const useDisplayData = (id: string | undefined) =>
+  useQuery({
+    queryKey: studioKeys.dashboard(id ?? "", {}),
+    queryFn: ({ signal }) => studio.dashboardData(id ?? "", {}, signal),
+    enabled: !!id,
+    retry: false,
+    refetchInterval: (q) => displayInterval(q.state.data?.dashboard.refresh_interval),
+    refetchIntervalInBackground: true,
+  });
+
+/** A package's standard dashboard by its label (S8-1 `?package=`), for an app's home. */
+export function useStandardDashboard(pkg: string | undefined, label: string | undefined) {
+  const list = useStudioList("dashboards", { package: pkg });
+  const row = list.data?.find((r) => r.is_standard && r.label === label);
+  return { id: row?.id, isPending: !!pkg && list.isPending, error: list.error, missing: !!list.data && !row };
+}
 
 // ───────────────────────────── builder state → spec ─────────────────────────────
 
@@ -1331,6 +1450,7 @@ export function chartIssues(type: ChartType, columns: ResultColumn[] | undefined
   if (type === "number" && (dims.length || measures !== 1)) errs.push(tr("a number chart shows one measure without dimensions"));
   else if (["pie", "donut", "percentage", "funnel"].includes(type) && (dims.length !== 1 || measures !== 1))
     errs.push(tr("pie, donut, percentage and funnel charts need exactly one dimension and one measure"));
+  else if (type === "matrix" && (dims.length !== 2 || measures !== 1)) errs.push(tr("a matrix needs two groupings (its columns and its rows) and one measure"));
   else if (type === "heatmap" && !dated) errs.push(tr("a heatmap needs a date dimension (a time series by day works best)"));
   else if (type === "scatter" && measures < 2) errs.push(tr("a scatter chart needs two measures (x and y values)"));
   else if (["bar", "stacked_bar", "line", "area"].includes(type) && !dims.length) errs.push(tr("bar, line and area charts need at least one dimension (group_by or time_series)"));

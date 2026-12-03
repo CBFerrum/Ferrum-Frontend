@@ -1,6 +1,6 @@
 // An icon per chart type, for pickers and lists.
 
-import { ChartArea, ChartColumn, ChartColumnStacked, ChartLine, ChartPie, ChartScatter, Donut, Funnel, Grid3x3, Hash, Percent, type LucideIcon } from "lucide-react";
+import { ChartArea, ChartColumn, ChartColumnStacked, ChartLine, ChartPie, ChartScatter, Donut, Funnel, Grid3x3, Hash, Percent, Sheet, Table2, type LucideIcon } from "lucide-react";
 import type { ChartType } from "@/lib/studio";
 
 export const CHART_ICON: Record<ChartType, LucideIcon> = {
@@ -15,4 +15,6 @@ export const CHART_ICON: Record<ChartType, LucideIcon> = {
   scatter: ChartScatter,
   funnel: Funnel,
   number: Hash,
+  matrix: Table2,
+  table: Sheet,
 };

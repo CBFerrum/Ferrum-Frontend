@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/format";
 import { useMe } from "@/lib/meta";
 import { chartColor, toChart, toNumber, type ChartModel, type ChartRow, type ChartSummary, type ChartType, type ResultLike } from "@/lib/studio";
 import { addDays, daysBetween, weekStart } from "@/lib/views";
+import { ChartView as TableChart } from "../dashboard/ChartView";
 import { useReducedMotion } from "./hooks";
 import { t, isolate } from "@ferrum/client";
 
@@ -24,6 +25,8 @@ const TYPE_LABEL: Record<ChartType, string> = {
   get scatter() { return t("Scatter"); },
   get funnel() { return t("Funnel"); },
   get number() { return t("Number"); },
+  get matrix() { return t("Matrix"); },
+  get table() { return t("Table"); },
 };
 
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
@@ -41,6 +44,8 @@ export function ChartView({ chart, data, height = 240 }: { chart: ChartInput; da
   const fyStartMonth = useMe().data?.fiscal_year_start_month;
   const animate = !useReducedMotion();
   const model = useMemo(() => toChart(data, { x: chart.x, y: chart.y, colors: chart.colors, fyStartMonth }), [data, chart.x, chart.y, chart.colors, fyStartMonth]);
+  if (chart.chart_type === "matrix" || chart.chart_type === "table")
+    return <TableChart type={chart.chart_type} data={data} x={chart.x} y={chart.y} colors={chart.colors} title={isolate(chart.label)} />;
   if (!model.rows.length || !model.series.length)
     return <p className="flex min-h-32 items-center justify-center text-sm text-muted-foreground">{t("No data to chart yet.")}</p>;
   const type = chart.chart_type;
