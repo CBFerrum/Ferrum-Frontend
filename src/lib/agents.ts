@@ -101,6 +101,21 @@ export interface AgentRequest {
 export const useAgentsOpen = () => useMetaIndex().data?.agents?.open === true;
 
 const enc = encodeURIComponent;
+
+/** A request as the platform answers it (`agent_request`): the capability is its id and the owner and approver are ids; the screens
+ *  take `{id, label}` and `{id, name}`, so a bare id stands as its own words until the platform names them. */
+export function normRequest(raw: AgentRequest | (Omit<AgentRequest, "capability" | "owner" | "decided_by"> & { capability: string | AgentRequest["capability"]; owner: string | AgentRequest["owner"]; decided_by?: AgentRequest["decided_by"] })): AgentRequest {
+  const named = (v: string | { id: string; name?: string }): { id: string; name: string } => (typeof v === "string" ? { id: v, name: v } : { id: v.id, name: v.name ?? v.id });
+  return {
+    ...raw,
+    capability: typeof raw.capability === "string" ? { id: raw.capability, label: raw.capability } : raw.capability,
+    owner: named(raw.owner),
+    approvers: raw.approvers?.map((a) => named(a as string | { id: string; name: string })),
+    classes: raw.classes ?? [],
+  } as AgentRequest;
+}
+const requestOf = async (p: Promise<Parameters<typeof normRequest>[0]>) => normRequest(await p);
+
 export const agentsApi = {
   list: (q: { owner?: string; state?: string } = {}, signal?: AbortSignal) => api.get<{ agents: AgentRow[] }>("/api/agents", q, signal),
   get: (id: string, signal?: AbortSignal) => api.get<Agent>(`/api/agents/${enc(id)}`, undefined, signal),
@@ -119,12 +134,14 @@ export const agentsApi = {
     const r = await api.get<ReadinessRow[] | { apps: ReadinessRow[] }>("/api/agents/readiness", undefined, signal);
     return Array.isArray(r) ? r : r.apps;
   },
-  requests: (q: { status?: string; agent?: string; for?: "decide" | "owned" | "all" }, signal?: AbortSignal) =>
-    api.get<{ requests: AgentRequest[] }>("/api/agent-requests", q, signal),
-  request: (id: string, signal?: AbortSignal) => api.get<AgentRequest>(`/api/agent-requests/${enc(id)}`, undefined, signal),
-  decide: (id: string, body: { approve: boolean; shown: string; comment?: string }) => api.post<AgentRequest>(`/api/agent-requests/${enc(id)}/decide`, body, { idempotencyKey: newKey() }),
-  takeOver: (id: string, comment: string) => api.post<AgentRequest>(`/api/agent-requests/${enc(id)}/take-over`, { comment }),
-  cancel: (id: string) => api.post<AgentRequest>(`/api/agent-requests/${enc(id)}/cancel`, {}),
+  requests: async (q: { status?: string; agent?: string; for?: "decide" | "owned" | "all" }, signal?: AbortSignal) => {
+    const r = await api.get<{ requests: Parameters<typeof normRequest>[0][] }>("/api/agent-requests", q, signal);
+    return { requests: r.requests.map(normRequest) };
+  },
+  request: (id: string, signal?: AbortSignal) => requestOf(api.get(`/api/agent-requests/${enc(id)}`, undefined, signal)),
+  decide: (id: string, body: { approve: boolean; shown: string; comment?: string }) => requestOf(api.post(`/api/agent-requests/${enc(id)}/decide`, body, { idempotencyKey: newKey() })),
+  takeOver: (id: string, comment: string) => requestOf(api.post(`/api/agent-requests/${enc(id)}/take-over`, { comment })),
+  cancel: (id: string) => requestOf(api.post(`/api/agent-requests/${enc(id)}/cancel`, {})),
 };
 
 export const useAgent = (id: string) => useQuery({ queryKey: ["agents", id], queryFn: ({ signal }) => agentsApi.get(id, signal), retry: false });
