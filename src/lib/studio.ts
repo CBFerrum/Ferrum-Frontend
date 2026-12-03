@@ -713,14 +713,21 @@ export interface QueryCapability {
   entity?: string | null;
 }
 
+/** `studio.dashboard.data`, `studio.dashboard_chart.data`, `studio.number_card.data`. */
+export const isStudioData = (capability: string) => capability.startsWith("studio.") && capability.endsWith(".data");
+
+/** The platform refuses a member who holds no Studio role the data operations for now (a kernel need is recorded). */
+export const noDataAccess = (e: unknown) => e instanceof ApiError && e.status === 403;
+
 const s8 = {
   /** S8-2 `studio.dashboard.duplicate`, a collection action (platform-s8 STATE: a record action's gate would admit only a
    *  Studio User's own items): one key per press, so a repeat answers the same copy. */
   duplicateDashboard: (id: string, params: { label?: string; deep?: boolean }, key: string = newKey()) =>
     api.post<{ id: string }>("/api/v1/Dashboard/_actions/duplicate", { dashboard: id, ...params }, { idempotencyKey: key }),
-  /** Query operations the caller may call, for the block dialog. */
+  /** Query operations the caller may call, for the block dialog (the kernel's `Effect::Query` is "query"); never Studio's own
+   *  data operations: a tile shows one figure, and a tile never runs inside a tile (the platform refuses both). */
   queryCapabilities: async (signal?: AbortSignal) =>
-    (await api.get<{ capabilities: QueryCapability[] }>("/api/app/studio/catalog", { effect: "query" }, signal)).capabilities,
+    (await api.get<{ capabilities: QueryCapability[] }>("/api/app/studio/catalog", { effect: "query" }, signal)).capabilities.filter((c) => !isStudioData(c.id)),
 };
 
 // ───────────────────────────── client ─────────────────────────────

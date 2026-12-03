@@ -69,4 +69,11 @@ describe("the display page", () => {
     expect(controls.length).toBeGreaterThan(0);
     for (const c of controls) expect(c.className, c.textContent ?? "").toContain("print:hidden");
   });
+
+  it("says a member without access to the data has none, not an error or an empty dashboard", async () => {
+    await open("/studio/dashboards/d1/display", [() => json(403, { error: "forbidden", message: "no rule lets you run studio.dashboard.data" })]);
+    expect(document.body.textContent).toContain("You do not have access to this dashboard's data");
+    expect(document.body.textContent).not.toContain("Could not open this dashboard");
+    expect(document.body.textContent).not.toContain("Nothing here yet");
+  });
 });

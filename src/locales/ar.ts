@@ -5770,7 +5770,6 @@ const words: Record<string, string> = {
   "Could not refresh at {time}": "تعذّر التحديث في {time}",
   "As of {time}": "حتى {time}",
   "Full screen": "ملء الشاشة",
-  "Copy made, with copies of its charts and cards": "أُنشئت نسخة، مع نسخ من مخططاتها وبطاقاتها",
   "Make a copy with its charts": "إنشاء نسخة مع مخططاتها",
   "Show on a screen": "عرض على شاشة",
   "What the operation answers appears here once the dashboard is saved.": "يظهر هنا ما تُجيب به العملية بعد حفظ لوحة المعلومات.",
@@ -5804,6 +5803,10 @@ const words: Record<string, string> = {
   "These people open it whatever its sharing says. Separate addresses with commas.": "يفتحه هؤلاء الأشخاص أيًا كانت مشاركته. افصل العناوين بفواصل.",
   "Matrix": "مصفوفة",
   "a matrix needs two groupings (its columns and its rows) and one measure": "تحتاج المصفوفة إلى تجميعين (أعمدتها وصفوفها) ومقياس واحد",
+  "You do not have access to this dashboard's data": "ليس لديك وصول إلى بيانات لوحة المعلومات هذه",
+  "Ask an administrator for a Studio role if you need it.": "اطلب من مسؤول دورًا في Studio إن احتجت إليه.",
+  "Copy made, with copies of the charts and cards you may open. Any you may not open were left out.": "أُنشئت نسخة، مع نسخ من المخططات والبطاقات التي يمكنك فتحها. تُرك ما لا يمكنك فتحه.",
+  "Copy made. Anything on it you may not open was left out.": "أُنشئت نسخة. تُرك منها ما لا يمكنك فتحه.",
 };
 
 export default words;

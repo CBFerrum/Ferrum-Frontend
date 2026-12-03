@@ -22,7 +22,7 @@ async function open(block: Parameters<typeof BlockDialog>[0]["block"]) {
     urls.push(String(url));
     const body = String(url).includes("/meta/") || String(url).includes("Metric")
       ? { name: "Metric", label: "Metric", fields: [{ name: "metric_name", label: "Metric Name", type: "data", unique: true }], permissions: {} }
-      : { capabilities: [{ id: "metrics.metric.value", label: "A metric's value", entity: "Metric" }] };
+      : { capabilities: [{ id: "metrics.metric.value", label: "A metric's value", entity: "Metric" }, { id: "studio.dashboard.data", label: "Its Data", entity: "Dashboard" }, { id: "studio.number_card.data", label: "Its Data", entity: "NumberCard" }] };
     return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   }));
   const onSave = vi.fn();
@@ -55,4 +55,10 @@ it("applies the tile with the record, view and a target that is better higher by
   await apply();
   expect(onSave).toHaveBeenCalledWith({ type: "capability", label: "Revenue", capability: "metrics.metric.value", view: "number", record: { metric_name: "Revenue" }, target: "1000", direction: "higher" });
   act(() => root.unmount());
+});
+
+it("never offers Studio's own data operations for a tile", async () => {
+  const { studio } = await import("@/lib/studio");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ capabilities: [{ id: "metrics.metric.value", label: "v" }, { id: "studio.dashboard.data", label: "d" }, { id: "studio.dashboard_chart.data", label: "c" }, { id: "studio.report.run", label: "r" }] }), { status: 200, headers: { "content-type": "application/json" } })));
+  expect((await studio.queryCapabilities()).map((c) => c.id)).toEqual(["metrics.metric.value", "studio.report.run"]);
 });

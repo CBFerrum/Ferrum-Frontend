@@ -5,9 +5,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, LayoutDashboard, Maximize, Printer } from "lucide-react";
+import { ArrowLeft, LayoutDashboard, Lock, Maximize, Printer } from "lucide-react";
 import { formatMoment } from "@/lib/format";
-import { useDisplayData, type DashboardData } from "@/lib/studio";
+import { noDataAccess, useDisplayData, type DashboardData } from "@/lib/studio";
 import { Button } from "@/components/ui/button";
 import { DrillDownSheet } from "./dashboard/DrillDownSheet";
 import type { DrillTarget } from "./dashboard/drill";
@@ -34,6 +34,7 @@ export function DashboardDisplay() {
     }
   }, [print, q.data]);
 
+  if (noDataAccess(q.error) && !q.data) return <NoDataAccess />;
   if (q.error && !q.data) return <ErrorBlock error={q.error} onRetry={() => void q.refetch()} title={tr("Could not open this dashboard")} />;
   if (!q.data) return <GridSkeleton />;
   const failedAt = q.isError && q.errorUpdatedAt > q.dataUpdatedAt ? q.errorUpdatedAt : 0;
@@ -62,6 +63,15 @@ export function DashboardDisplay() {
       {embed && failedAt > 0 && <p className="mb-2 text-sm text-muted-foreground">{tr("Could not refresh at {time}", { time: time(failedAt) })}</p>}
       <DisplayGrid id={id} data={q.data} />
     </div>
+  );
+}
+
+/** A 403 on the data: said as such, never as an error or an empty dashboard. */
+export function NoDataAccess() {
+  return (
+    <EmptyBlock icon={Lock} title={tr("You do not have access to this dashboard's data")}>
+      {tr("Ask an administrator for a Studio role if you need it.")}
+    </EmptyBlock>
   );
 }
 

@@ -2,8 +2,8 @@
 // dashboard by package and label (S8-1). The same states as the dashboard page; every widget read as the viewer.
 
 import { LayoutDashboard } from "lucide-react";
-import { useDashboardData, useStandardDashboard } from "@/lib/studio";
-import { DisplayGrid } from "../DashboardDisplay";
+import { noDataAccess, useDashboardData, useStandardDashboard } from "@/lib/studio";
+import { DisplayGrid, NoDataAccess } from "../DashboardDisplay";
 import { EmptyBlock, ErrorBlock, GridSkeleton } from "./ui";
 import { t as tr } from "@ferrum/client";
 
@@ -15,6 +15,7 @@ export function DashboardPanel(props: DashboardPanelProps) {
 
 function ByLabel({ pkg, label }: { pkg: string; label: string }) {
   const found = useStandardDashboard(pkg, label);
+  if (noDataAccess(found.error)) return <NoDataAccess />;
   if (found.error) return <ErrorBlock error={found.error} title={tr("Could not open this dashboard")} />;
   if (found.missing) return <EmptyBlock icon={LayoutDashboard} title={tr("This dashboard is not here")}>{tr("Its app may not be installed, or you may not be allowed to open it.")}</EmptyBlock>;
   if (!found.id) return <GridSkeleton />;
@@ -23,6 +24,7 @@ function ByLabel({ pkg, label }: { pkg: string; label: string }) {
 
 function ById({ id }: { id: string }) {
   const q = useDashboardData(id);
+  if (noDataAccess(q.error) && !q.data) return <NoDataAccess />;
   if (q.error && !q.data) return <ErrorBlock error={q.error} onRetry={() => void q.refetch()} title={tr("Could not open this dashboard")} />;
   if (!q.data) return <GridSkeleton />;
   return (

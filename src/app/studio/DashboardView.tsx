@@ -201,7 +201,8 @@ function DashboardViewer({
   const duplicate = async (deep = false) => {
     try {
       const copy = await studio.duplicateDashboard(id, { deep });
-      toast(deep ? tr("Copy made, with copies of its charts and cards") : tr("Copy made"));
+      // The copy holds only what the caller may open (and tiles of operations they can use): it may hold less.
+      toast(deep ? tr("Copy made, with copies of the charts and cards you may open. Any you may not open were left out.") : tr("Copy made. Anything on it you may not open was left out."));
       navigate(`/studio/dashboards/${copy.id}?edit=1`);
     } catch (e) {
       toast(errorMessage(e), "error");

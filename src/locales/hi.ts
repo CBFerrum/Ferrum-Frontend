@@ -5771,7 +5771,6 @@ const words: Record<string, string> = {
   "Could not refresh at {time}": "{time} पर ताज़ा नहीं हो सका",
   "As of {time}": "{time} तक",
   "Full screen": "पूर्ण स्क्रीन",
-  "Copy made, with copies of its charts and cards": "प्रति बनाई गई, उसके चार्ट और कार्डों की प्रतियों के साथ",
   "Make a copy with its charts": "उसके चार्ट के साथ प्रति बनाएँ",
   "Show on a screen": "स्क्रीन पर दिखाएँ",
   "What the operation answers appears here once the dashboard is saved.": "डैशबोर्ड सहेजे जाने के बाद ऑपरेशन का उत्तर यहाँ दिखेगा।",
@@ -5805,6 +5804,10 @@ const words: Record<string, string> = {
   "These people open it whatever its sharing says. Separate addresses with commas.": "ये लोग इसे खोल सकते हैं, चाहे साझाकरण कुछ भी कहे। पतों को अल्पविराम से अलग करें।",
   "Matrix": "मैट्रिक्स",
   "a matrix needs two groupings (its columns and its rows) and one measure": "मैट्रिक्स को दो समूहन (उसके स्तंभ और पंक्तियाँ) और एक माप चाहिए",
+  "You do not have access to this dashboard's data": "आपके पास इस डैशबोर्ड के डेटा तक पहुँच नहीं है",
+  "Ask an administrator for a Studio role if you need it.": "ज़रूरत हो तो किसी व्यवस्थापक से Studio भूमिका माँगें।",
+  "Copy made, with copies of the charts and cards you may open. Any you may not open were left out.": "प्रति बनाई गई, उन चार्ट और कार्डों की प्रतियों के साथ जिन्हें आप खोल सकते हैं। जिन्हें आप नहीं खोल सकते, वे छोड़ दिए गए।",
+  "Copy made. Anything on it you may not open was left out.": "प्रति बनाई गई। उसमें जो कुछ आप नहीं खोल सकते, वह छोड़ दिया गया।",
 };
 
 export default words;
