@@ -6,18 +6,18 @@ import { button, cleanup, click, json, mountPage } from "../test/agentsHarness";
 import { ApiAccess } from "./ApiAccess";
 
 afterEach(cleanup);
-const APPS = { apps: [{ app: "commerce", name: "Commerce", level: "server", effective: "server" }, { app: "bookings", name: "Bookings", level: "customer", effective: "server", closed_by: ["commerce"] }] };
+const APPS = { apps: [{ app: "commerce", name: "Commerce", level: "server", effective: "server" }, { app: "bookings", name: "Bookings", level: "public", effective: "server", closed_by: ["commerce"] }] };
 const confirmIn = async () => click([...document.querySelectorAll("dialog button")].pop() as HTMLButtonElement);
 const levelButton = (app: string, label: string) => [...document.querySelectorAll(`tr[data-app='${app}'] button`)].find((b) => b.textContent === label) as HTMLButtonElement;
 
 describe("API access: levels", () => {
   it("opens commerce to customer apps after a confirmation naming that change", async () => {
-    const { calls } = await mountPage("/admin", "/admin", ApiAccess, (c) => (c.path === "/api/admin/api" ? json(200, APPS) : c.method === "PUT" ? json(200, { ...APPS.apps[0], level: "customer" }) : undefined), { admin: true });
+    const { calls } = await mountPage("/admin", "/admin", ApiAccess, (c) => (c.path === "/api/admin/api" ? json(200, APPS) : c.method === "PUT" ? json(200, { ...APPS.apps[0], level: "public" }) : undefined), { admin: true });
     await click(levelButton("commerce", "Customer apps"));
     expect(document.querySelector("dialog")?.textContent).toContain("Customer apps may call Commerce's customer operations");
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
     await confirmIn();
-    expect(calls.find((c) => c.method === "PUT")).toMatchObject({ path: "/api/admin/api/apps/commerce", body: { level: "customer" } });
+    expect(calls.find((c) => c.method === "PUT")).toMatchObject({ path: "/api/admin/api/apps/commerce", body: { level: "public" } });
   });
 
   it("off says the app's pages, links, devices and mail stop", async () => {

@@ -3542,6 +3542,31 @@ interface ApiKey {
   scope?: string | null;
   /** Where it works from (`10.0.0.0/8`); none: anywhere. */
   networks?: string[];
+  /** A server's narrowing (A11 §2.6.1): the apps and operations it reaches, and its own limits; none: no narrowing. */
+  apps?: string[] | null;
+  operations?: string[] | null;
+  per_minute?: number | null;
+  per_day?: number | null;
+  /** While it is in the future, every call of the key is recorded (the 24-hour recording). */
+  log_until?: string | null;
+}
+
+/** The words from a typed list ("commerce, bookings"), or nothing when none was typed (a key with no narrowing). */
+export function listFrom(typed: string): string[] | undefined {
+  const items = typed.split(/[,\n]/).map((p) => p.trim()).filter(Boolean);
+  return items.length ? items : undefined;
+}
+
+/** How a key is narrowed, in words ("apps: commerce; 5000 a day"), or nothing for a key that is not. */
+export function narrowing(k: Pick<ApiKey, "apps" | "operations" | "per_minute" | "per_day">): string {
+  return [
+    k.apps?.length ? tr("apps: {list}", { list: k.apps.join(", ") }) : "",
+    k.operations?.length ? tr("operations: {list}", { list: k.operations.join(", ") }) : "",
+    k.per_minute ? tr("{n} a minute", { n: k.per_minute }) : "",
+    k.per_day ? tr("{n} a day", { n: k.per_day }) : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
 }
 
 /** Where a key works from, in words. */
@@ -3617,7 +3642,9 @@ export function recordsScope(typed: string): string | undefined {
 }
 
 /** What a key reaches, in words. */
-export function keyReaches(scope?: string | null): string {
+export function keyReaches(scope?: string | null, k?: Parameters<typeof narrowing>[0]): string {
+  const words = k ? narrowing(k) : "";
+  if (words) return words;
   if (scope?.startsWith("records:")) return scope.slice("records:".length).split(";").join(", ").replaceAll("+", " and ").replaceAll("=", ": ");
   return tr("the whole API");
 }
@@ -3630,6 +3657,10 @@ export function ApiKeys({ scope }: { scope?: "dav" }) {
   const [name, setName] = useState("");
   const [expires, setExpires] = useState("");
   const [records, setRecords] = useState("");
+  const [apps, setApps] = useState("");
+  const [operations, setOperations] = useState("");
+  const [perMinute, setPerMinute] = useState("");
+  const [perDay, setPerDay] = useState("");
   const [networks, setNetworks] = useState<string[]>([]);
   const [editing, setEditing] = useState<ApiKey | null>(null);
   const [busy, setBusy] = useState(false);
@@ -3639,19 +3670,27 @@ export function ApiKeys({ scope }: { scope?: "dav" }) {
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setError(null);
+    const narrowed = !app && (listFrom(apps) || listFrom(operations) || perMinute || perDay);
+    // The server refuses it too; saying so before sending keeps what was typed.
+    if (narrowed && recordsScope(records)) return setError(tr("A key narrowed to apps or operations cannot also be limited to records."));
+    setBusy(true);
     try {
       const res = await api.post<{ id: string; key: string }>("/api/auth/api_keys", {
         name: name.trim(),
         expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : undefined,
         scope: app ? scope : recordsScope(records),
         networks: cleanNetworks(networks),
+        ...(app ? {} : { apps: listFrom(apps), operations: listFrom(operations), per_minute: perMinute ? Number(perMinute) : undefined, per_day: perDay ? Number(perDay) : undefined }),
       });
       setCreated(res.key);
       setName("");
       setExpires("");
       setRecords("");
+      setApps("");
+      setOperations("");
+      setPerMinute("");
+      setPerDay("");
       setNetworks([]);
       void refresh();
     } catch (err) {
@@ -3659,6 +3698,9 @@ export function ApiKeys({ scope }: { scope?: "dav" }) {
     } finally {
       setBusy(false);
     }
+  };
+  const record = async (k: ApiKey) => {
+    if (await attempt(() => api.post(`/api/auth/api_keys/${encodeURIComponent(k.id)}/log`, { hours: 24 }), tr("Recording its calls for 24 hours"))) void refresh();
   };
   const revoke = async (k: ApiKey) => {
     const message = app ? tr("Apps using this password stop syncing immediately.") : tr("Integrations using this key stop working immediately.");
@@ -3699,6 +3741,22 @@ export function ApiKeys({ scope }: { scope?: "dav" }) {
               placeholder={tr("Customer=read; SalesInvoice=read+create")}
             />
           </FieldWrap>
+        )}
+        {!app && (
+          <>
+            <FieldWrap label={tr("Only these apps (optional)")} htmlFor="key-apps" hint={tr("App ids separated by commas, e.g. commerce, bookings. Empty: every app the key's owner reaches.")}>
+              <input id="key-apps" className="input" value={apps} onChange={(e) => setApps(e.target.value)} placeholder={tr("commerce, bookings")} />
+            </FieldWrap>
+            <FieldWrap label={tr("Only these operations (optional)")} htmlFor="key-operations" hint={tr("Operation ids separated by commas. Empty: every operation of those apps.")}>
+              <input id="key-operations" className="input" value={operations} onChange={(e) => setOperations(e.target.value)} />
+            </FieldWrap>
+            <FieldWrap label={tr("Calls a minute (optional)")} htmlFor="key-minute" className="field-narrow">
+              <input id="key-minute" className="input" type="number" min={1} value={perMinute} onChange={(e) => setPerMinute(e.target.value)} />
+            </FieldWrap>
+            <FieldWrap label={tr("Calls a day (optional)")} htmlFor="key-day" className="field-narrow">
+              <input id="key-day" className="input" type="number" min={1} value={perDay} onChange={(e) => setPerDay(e.target.value)} />
+            </FieldWrap>
+          </>
         )}
         <NetworkList label={tr("Only from these networks (optional)")} value={networks} onChange={setNetworks} hint={tr("Empty: from anywhere. From any other address the key is refused.")} />
         <div className="field-row-action">
@@ -3741,7 +3799,7 @@ export function ApiKeys({ scope }: { scope?: "dav" }) {
                         {isolate(k.name)} {k.revoked_at && <Badge tone="red">{tr("revoked")}</Badge>}
                       </td>
                       <td className="mono">{isolate(k.prefix)}</td>
-                      {!app && <td>{isolate(keyReaches(k.scope))}</td>}
+                      {!app && <td>{isolate(keyReaches(k.scope, k))}</td>}
                       <td className="mono" style={{ overflowWrap: "anywhere" }}>{isolate(keyFrom(k.networks))}</td>
                       <td className="nowrap">{isolate(formatDateTime(k.created_at))}</td>
                       <td className="nowrap">{k.expires_at ? formatDateTime(k.expires_at) : <span className="faint">{tr("never")}</span>}</td>
@@ -3749,6 +3807,14 @@ export function ApiKeys({ scope }: { scope?: "dav" }) {
                       <td>
                         {!k.revoked_at && (
                           <div className="row" style={{ gap: 8 }}>
+                            {!app &&
+                              (k.log_until && new Date(k.log_until) > new Date() ? (
+                                <Badge tone="amber">{tr("Recording until {time}", { time: formatDateTime(k.log_until) })}</Badge>
+                              ) : (
+                                <Button size="sm" aria-label={tr("Record the calls of {name} for 24 hours", { name: k.name })} onClick={() => void record(k)}>
+                                  {tr("Record calls")}
+                                </Button>
+                              ))}
                             <Button size="sm" aria-label={tr("Networks of {name}", { name: k.name })} onClick={() => setEditing(k)}>
                               {tr("Networks")}
                             </Button>

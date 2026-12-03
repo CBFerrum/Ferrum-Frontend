@@ -9,22 +9,21 @@ import { Badge, Button, confirmDialog, EmptyState, ErrorState, toast } from "../
 import { TableSkeleton } from "../ui/patterns";
 import { ApiKeysSection } from "./ApiKeys";
 
-export type ApiLevel = "off" | "server" | "customer";
+export type ApiLevel = "off" | "server" | "public";
 export interface ApiApp {
   app: string;
   name: string;
   level: ApiLevel;
   effective: ApiLevel;
-  /** The apps whose level keeps this one's lower (A11 `closed_by`; the final packet's `closes`). */
+  /** The apps whose level keeps this one's lower (A11 `closed_by`). */
   closed_by?: string[];
-  closes?: string[];
 }
 export interface ApiOverview {
   apps: ApiApp[];
   [more: string]: unknown;
 }
 
-export const LEVEL = (): Record<ApiLevel, string> => ({ off: tr("Off"), server: tr("Servers"), customer: tr("Customer apps") });
+export const LEVEL = (): Record<ApiLevel, string> => ({ off: tr("Off"), server: tr("Servers"), public: tr("Customer apps") });
 export const OVERVIEW = ["admin", "api"];
 
 export function ApiAccess() {
@@ -36,7 +35,7 @@ export function ApiAccess() {
     const ok = await confirmDialog(
       level === "off"
         ? { title: tr("Turn off {app}'s API?", { app: a.name }), message: tr("{app}'s pages, links, devices and mail that use its API stop.", { app: a.name }), confirmLabel: tr("Turn off"), danger: true }
-        : level === "customer"
+        : level === "public"
           ? { title: tr("Open {app} to customer apps?", { app: a.name }), message: tr("Customer apps may call {app}'s customer operations: those it has today and those later releases declare.", { app: a.name }), confirmLabel: tr("Open it") }
           : { title: tr("Let servers call {app}?", { app: a.name }), message: tr("Programs with a key may call {app}'s operations as the key's owner may.", { app: a.name }), confirmLabel: tr("Allow servers") },
     );
@@ -77,7 +76,7 @@ export function ApiAccess() {
               </thead>
               <tbody>
                 {q.data.apps.map((a) => {
-                  const closers = a.closed_by ?? a.closes ?? [];
+                  const closers = a.closed_by ?? [];
                   return (
                     <tr key={a.app} data-app={a.app}>
                       <td>{isolate(a.name)}</td>
@@ -91,7 +90,7 @@ export function ApiAccess() {
                         </div>
                       </td>
                       <td>
-                        <Badge tone={a.effective === "off" ? "neutral" : a.effective === "customer" ? "green" : "blue"}>{LEVEL()[a.effective]}</Badge>
+                        <Badge tone={a.effective === "off" ? "neutral" : a.effective === "public" ? "green" : "blue"}>{LEVEL()[a.effective]}</Badge>
                         {a.effective !== a.level && closers.length > 0 && <div className="faint">{tr("Kept lower by {apps}", { apps: closers.join(", ") })}</div>}
                       </td>
                     </tr>
