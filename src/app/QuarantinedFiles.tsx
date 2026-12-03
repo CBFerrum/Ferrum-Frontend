@@ -89,7 +89,7 @@ export function QuarantinedFiles() {
                   <td>{f.scanned_at ? <time dateTime={f.scanned_at}>{formatDateTime(f.scanned_at)}</time> : "—"}</td>
                   <td className="nowrap">
                     <Button size="sm" onClick={() => setReleasing(f)}>
-                      {tr("Scan again and release")}
+                      {tr("Release")}
                     </Button>{" "}
                     <Button size="sm" variant="danger" onClick={() => void remove(f)}>
                       {tr("Delete")}
@@ -120,9 +120,9 @@ function ReleaseDialog({ file, onClose, onDone }: { file: QuarantinedFile; onClo
       onDone();
       onClose();
     } catch (e) {
-      // 409 `malware_found`: the second scan found it again (the code is in `error` or `code`; either way it stays).
-      if (e instanceof ApiError && e.status === 409) {
-        toast(tr("{name} still holds malware and stays held back.", { name: nameOf(file) }), "error");
+      // 404: it is not held back (any more); the platform releases on the administrator's word and rescans nothing.
+      if (e instanceof ApiError && e.status === 404) {
+        toast(tr("{name} is not held back any more.", { name: nameOf(file) }), "error");
         onDone();
         onClose();
       } else toast(errorMessage(e), "error");
@@ -134,14 +134,14 @@ function ReleaseDialog({ file, onClose, onDone }: { file: QuarantinedFile; onClo
       open
       onClose={onClose}
       title={tr("Release {name}?", { name: nameOf(file) })}
-      description={tr("It is scanned again first, and stays held back if malware is still found.")}
+      description={tr("It is served again from now on and your reason is kept in the audit trail. It is not scanned again.")}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
             {tr("Cancel")}
           </Button>
           <Button onClick={() => void release()} disabled={busy}>
-            {tr("Scan again and release")}
+            {tr("Release")}
           </Button>
         </>
       }

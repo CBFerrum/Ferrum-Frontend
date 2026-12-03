@@ -62,11 +62,11 @@ it("quarantined_files_lists_releases_and_deletes", async () => {
   expect(document.querySelector('a[href="/e/SalesInvoice/r1"]')).not.toBeNull();
   // Release: a reason is asked and sent.
   await click(document.querySelectorAll("tbody tr")[0].querySelector("button") as HTMLButtonElement);
-  await click([...document.querySelectorAll("dialog button")].find((b) => b.textContent === "Scan again and release") as HTMLButtonElement);
+  await click([...document.querySelectorAll("dialog button")].find((b) => b.textContent === "Release") as HTMLButtonElement);
   expect(calls.some((c) => c.url.endsWith("/release"))).toBe(false);
   expect(document.body.textContent).toContain("Say why");
   await type(document.getElementById("release-reason") as HTMLTextAreaElement, "A known test file");
-  await click([...document.querySelectorAll("dialog button")].find((b) => b.textContent === "Scan again and release") as HTMLButtonElement);
+  await click([...document.querySelectorAll("dialog button")].find((b) => b.textContent === "Release") as HTMLButtonElement);
   expect(calls.find((c) => c.url.endsWith("/release"))).toEqual({ method: "POST", url: "/api/admin/files/f1/release", body: { reason: "A known test file" } });
   expect(document.querySelector("tbody")?.textContent).not.toContain("invoice.pdf");
   // Delete: confirmed, then gone.
@@ -77,13 +77,14 @@ it("quarantined_files_lists_releases_and_deletes", async () => {
   expect(document.body.textContent).toContain("No file is held back.");
 });
 
-it("a file that is still infected stays listed and says why", async () => {
-  await mount((method) => (method === "GET" ? json(200, { files: [FILE] }) : json(409, { error: "malware_found", message: "malware found" })));
-  await click(button("Scan again and release"));
+it("a file that is no longer held back says so and leaves the list", async () => {
+  let held = [FILE];
+  await mount((method) => (method === "GET" ? json(200, { files: held }) : ((held = []), json(404, { error: "not_found", message: "a quarantined file not found" }))));
+  await click(button("Release"));
   await type(document.getElementById("release-reason") as HTMLTextAreaElement, "I think it is fine");
-  await click([...document.querySelectorAll("dialog button")].find((b) => b.textContent === "Scan again and release") as HTMLButtonElement);
-  expect(document.body.textContent).toContain("invoice.pdf still holds malware and stays held back.");
-  expect(document.querySelector("tbody")?.textContent).toContain("invoice.pdf");
+  await click([...document.querySelectorAll("dialog button")].find((b) => b.textContent === "Release") as HTMLButtonElement);
+  expect(document.body.textContent).toContain("invoice.pdf is not held back any more.");
+  expect(document.body.textContent).toContain("No file is held back.");
 });
 
 it("the card is absent for a member", async () => {
