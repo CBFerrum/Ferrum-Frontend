@@ -4,14 +4,21 @@ import { askedParams, type ActionDef, type ActionParam, type Doc } from "../lib/
 import { Alert, Button, Dialog, Field } from "../ui/kit";
 import { LinkInput } from "./widgets";
 import { t, isolate } from "@ferrum/client";
-import { blankCells, capOf, cellText, cellsFrom, encodeGroup, encodeScalar, isGroup, itemFields, missingIn, type ListState } from "../lib/actionParams";
+import { blankCells, capOf, cellText, cellsFrom, encodeGroup, encodeScalar, isGroup, itemFields, missingIn, scalarProblem, type ListState } from "../lib/actionParams";
 
 /** One value of a declared type: the same controls whether it is a parameter, a field of a row or an item of a list. */
 function ScalarControl({ f, id, value, set, label, required, mark, invalid }: { f: ActionParam; id: string; value: string; set: (v: string) => void; label?: string; required?: boolean; mark?: boolean; invalid?: boolean }) {
   const aria = { "aria-label": label, "aria-invalid": invalid || undefined, "aria-required": mark || undefined };
   switch (f.type) {
     case "text":
-      return <textarea id={id} className="textarea mono" rows={6} value={value} onChange={(e) => set(e.target.value)} required={required} {...aria} />;
+    case "json":
+      return <textarea id={id} className="textarea mono" rows={6} dir={f.type === "json" ? "ltr" : undefined} value={value} onChange={(e) => set(e.target.value)} required={required} {...aria} />;
+    case "datetime":
+      return <input id={id} className="input" type="datetime-local" value={value} onChange={(e) => set(e.target.value)} required={required} {...aria} />;
+    case "email":
+      return <input id={id} className="input" type="email" dir="ltr" value={value} onChange={(e) => set(e.target.value)} required={required} {...aria} />;
+    case "currency":
+      return <input id={id} className="input" dir="ltr" maxLength={3} value={value} onChange={(e) => set(e.target.value.toUpperCase())} required={required} {...aria} />;
     case "select":
       return (
         <select id={id} className="select" value={value} onChange={(e) => set(e.target.value)} required={required} {...aria}>
@@ -162,6 +169,10 @@ export function ActionDialog({
     for (const p of params) {
       if (isGroup(p)) Object.assign(lacking, missingIn(p, state(p)));
       else if (p.required && !(values[p.name] ?? "").trim()) lacking[p.name] = t("is needed");
+      else {
+        const problem = scalarProblem(p, values[p.name] ?? "");
+        if (problem) lacking[p.name] = problem;
+      }
     }
     setMissing(lacking);
     if (Object.keys(lacking).length) {

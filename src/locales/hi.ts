@@ -5808,6 +5808,9 @@ const words: Record<string, string> = {
   "Ask an administrator for a Studio role if you need it.": "ज़रूरत हो तो किसी व्यवस्थापक से Studio भूमिका माँगें।",
   "Copy made, with copies of the charts and cards you may open. Any you may not open were left out.": "प्रति बनाई गई, उन चार्ट और कार्डों की प्रतियों के साथ जिन्हें आप खोल सकते हैं। जिन्हें आप नहीं खोल सकते, वे छोड़ दिए गए।",
   "Copy made. Anything on it you may not open was left out.": "प्रति बनाई गई। उसमें जो कुछ आप नहीं खोल सकते, वह छोड़ दिया गया।",
+  "This is not valid JSON": "यह मान्य JSON नहीं है",
+  "A currency is three letters, such as USD": "मुद्रा तीन अक्षरों की होती है, जैसे USD",
+  "This is not a date and time": "यह तारीख और समय नहीं है",
 };
 
 export default words;

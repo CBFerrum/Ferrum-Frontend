@@ -24,6 +24,7 @@ const ofValues = (p: ActionParam) => !p.fields?.length;
 
 export function cellText(v: unknown): string {
   if (v === null || v === undefined) return "";
+  if (typeof v === "object") return JSON.stringify(v, null, 2);
   return typeof v === "string" ? v : String(v);
 }
 export function cellsFrom(p: ActionParam, v: unknown): Record<string, string> {
@@ -32,12 +33,40 @@ export function cellsFrom(p: ActionParam, v: unknown): Record<string, string> {
 }
 export const blankCells = (p: ActionParam): Record<string, string> => cellsFrom(p, undefined);
 
-/** One typed value as JSON; undefined when nothing was entered. A decimal stays the text typed (exact). */
+/** One typed value as JSON; undefined when nothing was entered. A decimal stays the text typed (exact); `json` is sent
+ *  parsed (a value, not text), `datetime` as an RFC 3339 instant in UTC, `currency` upper-cased. Check `scalarProblem` first. */
 export function encodeScalar(f: ActionParam, v: string): unknown {
   if (f.type === "check") return v === "true";
   const s = v.trim();
   if (s === "") return undefined;
-  return f.type === "int" ? Number(s) : s;
+  switch (f.type) {
+    case "int":
+      return Number(s);
+    case "json":
+      return JSON.parse(s);
+    case "datetime":
+      return new Date(s).toISOString();
+    case "currency":
+      return s.toUpperCase();
+    default:
+      return s;
+  }
+}
+
+/** What is wrong with a typed value before it is sent; undefined when nothing is (or nothing was entered). */
+export function scalarProblem(f: ActionParam, v: string): string | undefined {
+  const s = v.trim();
+  if (s === "") return undefined;
+  if (f.type === "json") {
+    try {
+      JSON.parse(s);
+    } catch {
+      return t("This is not valid JSON");
+    }
+  }
+  if (f.type === "currency" && !/^[A-Za-z]{3}$/.test(s)) return t("A currency is three letters, such as USD");
+  if (f.type === "datetime" && Number.isNaN(new Date(s).getTime())) return t("This is not a date and time");
+  return undefined;
 }
 const blank = (f: ActionParam, v: string) => {
   const x = encodeScalar(f, v);

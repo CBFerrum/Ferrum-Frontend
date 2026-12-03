@@ -5807,6 +5807,9 @@ const words: Record<string, string> = {
   "Ask an administrator for a Studio role if you need it.": "اطلب من مسؤول دورًا في Studio إن احتجت إليه.",
   "Copy made, with copies of the charts and cards you may open. Any you may not open were left out.": "أُنشئت نسخة، مع نسخ من المخططات والبطاقات التي يمكنك فتحها. تُرك ما لا يمكنك فتحه.",
   "Copy made. Anything on it you may not open was left out.": "أُنشئت نسخة. تُرك منها ما لا يمكنك فتحه.",
+  "This is not valid JSON": "هذا ليس JSON صالحًا",
+  "A currency is three letters, such as USD": "العملة ثلاثة أحرف، مثل USD",
+  "This is not a date and time": "هذا ليس تاريخًا ووقتًا",
 };
 
 export default words;
