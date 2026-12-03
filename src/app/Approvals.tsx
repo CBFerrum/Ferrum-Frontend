@@ -12,6 +12,7 @@ import { useState } from "react";
 import { api, docPath, errorMessage } from "../lib/api";
 import { Alert, Button, confirmDialog, toast } from "../ui/kit";
 import { Decide, Steps, useApproval, useMyApprovals, Who, type ApprovalItem } from "./ApprovalPanel";
+import { agentsApi, useAgentsOpen } from "../lib/agents";
 
 interface Card {
   title: string;
@@ -131,6 +132,21 @@ export function ApprovalsPage() {
       <Queue title={t("Waiting for others")} count={q.data.awaiting_others.length} empty={t("None of your requests is waiting.")}>
         {q.data.awaiting_others.map((i) => <Row key={i.request} i={i} base={base} who="none" mine="withdraw" />)}
       </Queue>
+      <AgentRequestsQueue base={base} />
     </div>
+  );
+}
+
+/** AG-11 "Agents' requests": what agents asked that waits for this person's decision (shown while agents are open). */
+function AgentRequestsQueue({ base }: { base: string }) {
+  const open = useAgentsOpen();
+  const q = useQuery({ queryKey: ["agent-requests", "decide"], queryFn: ({ signal }) => agentsApi.requests({ for: "decide", status: "pending" }, signal), enabled: open, retry: false });
+  if (!open || !q.data) return null;
+  return (
+    <Queue title={t("Agents' requests")} count={q.data.requests.length} tone={q.data.requests.length ? "attention" : "default"} empty={t("No agent is waiting for you.")}>
+      {q.data.requests.map((r) => (
+        <QueueItem key={r.id} to={`${base}/agent-requests/${encodeURIComponent(r.id)}`} title={r.capability.label} meta={t("{agent}, for {owner}", { agent: r.agent.name, owner: r.owner.name })} />
+      ))}
+    </Queue>
   );
 }

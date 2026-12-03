@@ -351,8 +351,8 @@ export function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose
   );
 }
 
-/** Ferrum speaks MCP: assistants that support remote MCP servers sign in with OAuth and then act
- *  with exactly this user's permissions. */
+/** Ferrum speaks MCP: an assistant that supports remote MCP servers signs in with OAuth as an agent its person sets up
+ *  (AG-11), reaching only what they allow it. */
 export function ConnectAi() {
   const url = `${window.location.origin}/mcp`;
   const copy = async () => {
@@ -366,7 +366,7 @@ export function ConnectAi() {
   return (
     <div className="stack">
       <p>
-        {tr("Add Ferrum as a remote MCP server (connector) in your AI assistant, then sign in when it asks. The assistant can then search, create and update records, run actions and reports — with your permissions, and every change in the audit trail.")}
+        {tr("Add Ferrum as a remote MCP server (connector) in your AI assistant, then sign in when it asks.")} {tr("An assistant you connect acts as an agent you set up: it reaches only what you allow it, and asks you before anything you have not allowed.")}
       </p>
       <div className="row" style={{ flexWrap: "nowrap" }}>
         <input className="input mono" readOnly value={url} aria-label={tr("MCP server address")} onFocus={(e) => e.currentTarget.select()} />

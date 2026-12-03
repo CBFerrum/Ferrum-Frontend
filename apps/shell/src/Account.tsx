@@ -13,6 +13,7 @@ import { api, ApiError, b64, errorMessage } from "@/lib/api";
 import { formatDate, formatDateTime, relativeTime } from "@/lib/format";
 import { useMe, useMetaIndex } from "@/lib/meta";
 import { Alert, Badge, Button, confirmDialog, ConfirmItsYou, Dialog, Field, Spinner, toast } from "@/ui/kit";
+import { Link } from "react-router";
 import "./shell.css";
 
 interface Device {
@@ -548,6 +549,9 @@ export function AccountPage() {
       {agentsOpen && (
         <Section id="acct-ai" title={t("Connect an AI assistant")}>
           <ConnectAi />
+          <p>
+            <Link to="/account/agents">{t("Your agents")}</Link>
+          </p>
         </Section>
       )}
       <ChangePasswordDialog open={password} onClose={() => setPassword(false)} />

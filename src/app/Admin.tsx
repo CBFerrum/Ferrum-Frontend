@@ -2,6 +2,8 @@
 // and what needs a person: events, webhook deliveries and jobs that gave up.
 
 import { QuarantinedFiles } from "./QuarantinedFiles";
+import { AgentConsole } from "./Agents";
+import { useAgentsOpen } from "../lib/agents";
 import { NavIcon } from "../../packages/kit/src/NavIcon";
 import { placed } from "../lib/placed";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -63,6 +65,7 @@ export const TABS = [
   { id: "messaging", get label() { return tr("Messaging"); } },
   { id: "plugins", get label() { return tr("Plugins"); } },
   { id: "keys", get label() { return tr("API keys"); } },
+  { id: "agents", get label() { return tr("Agents"); } },
   { id: "sso", get label() { return tr("Single sign-on"); } },
   { id: "secrets", get label() { return tr("Secrets"); } },
   { id: "domains", get label() { return tr("Addresses"); } },
@@ -76,7 +79,7 @@ export const TABS = [
 ];
 
 /** Each section's icon in the side navigation (the kit's menu icon names). */
-const TAB_ICONS: Record<string, string> = { users: "users", roles: "shield-check", packages: "package", connections: "plug", connectors: "refresh-cw", approvals: "circle-check", webhooks: "share-2", automations: "workflow", messaging: "message-square", plugins: "puzzle", keys: "key", sso: "id-card", secrets: "shield", domains: "globe", privacy: "lock", workspace: "building-2", calendars: "calendar", words: "languages", exceptions: "triangle-alert", services: "server", audit: "clipboard-list" };
+const TAB_ICONS: Record<string, string> = { users: "users", roles: "shield-check", packages: "package", connections: "plug", connectors: "refresh-cw", approvals: "circle-check", webhooks: "share-2", automations: "workflow", messaging: "message-square", plugins: "puzzle", keys: "key", agents: "users", sso: "id-card", secrets: "shield", domains: "globe", privacy: "lock", workspace: "building-2", calendars: "calendar", words: "languages", exceptions: "triangle-alert", services: "server", audit: "clipboard-list" };
 
 /** The row's overflow menu: the first actions stay visible, the rest are here, destructive last and separated. Portaled: the table's scroll frame would clip an inline menu on the last rows. */
 function RowMenu({ label, children }: { label: string; children: ReactNode }) {
@@ -94,7 +97,7 @@ function RowMenu({ label, children }: { label: string; children: ReactNode }) {
 
 /** The sections, grouped for the side navigation. Ids are the `?tab=` values and the tab/panel ids: they do not change. */
 export const GROUPS: { id: string; label: () => string; ids: string[] }[] = [
-  { id: "access", label: () => tr("People and access"), ids: ["users", "roles", "sso", "keys", "secrets"] },
+  { id: "access", label: () => tr("People and access"), ids: ["users", "roles", "sso", "keys", "agents", "secrets"] },
   { id: "apps", label: () => tr("Apps and integrations"), ids: ["packages", "connections", "connectors", "approvals", "webhooks", "automations", "messaging", "plugins"] },
   { id: "setup", label: () => tr("Setup"), ids: ["workspace", "domains", "calendars", "words"] },
   { id: "data", label: () => tr("Data and review"), ids: ["privacy", "exceptions", "services", "audit"] },
@@ -102,7 +105,10 @@ export const GROUPS: { id: string; label: () => string; ids: string[] }[] = [
 
 /** Section navigation that scales: a column of groups beside the page, a scrolling strip on narrow screens. One tablist per group, arrow keys move across all. */
 function AdminNav({ value, onChange }: { value: string; onChange: (id: string) => void }) {
-  const order = GROUPS.flatMap((g) => g.ids);
+  // The agents section shows only while the meta index says agents are open (AG-3a's field).
+  const agentsOpen = useAgentsOpen();
+  const shown = (id: string) => id !== "agents" || agentsOpen;
+  const order = GROUPS.flatMap((g) => g.ids).filter(shown);
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     const i = order.indexOf(value);
     const next = e.key === "ArrowDown" || e.key === "ArrowRight" ? i + 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? order.length - 1 : null;
@@ -120,7 +126,7 @@ function AdminNav({ value, onChange }: { value: string; onChange: (id: string) =
             {g.label()}
           </div>
           <div role="tablist" aria-orientation="vertical" aria-labelledby={`admin-group-${g.id}`}>
-            {g.ids.map((id) => {
+            {g.ids.filter(shown).map((id) => {
               const tab = TABS.find((x) => x.id === id)!;
               return (
                 <button
@@ -185,6 +191,7 @@ export function AdminPage() {
         {tab === "automations" && <Automations />}
         {tab === "plugins" && <Plugins />}
         {tab === "keys" && <ApiKeys />}
+        {tab === "agents" && <AgentConsole />}
         {tab === "sso" && <SingleSignOn />}
         {tab === "domains" && (
           <Suspense fallback={<ListSkeleton rows={4} />}>

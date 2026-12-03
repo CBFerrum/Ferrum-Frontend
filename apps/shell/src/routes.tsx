@@ -28,13 +28,25 @@ export const pages: Record<string, RouteObject[]> = {
     { path: "apps", lazy: apps },
     ...toRecord,
   ],
-  admin: [{ index: true, lazy: () => import("@/app/Admin").then((m) => ({ Component: m.AdminPage })) }, ...toRecord],
-  account: [{ index: true, lazy: () => import("./Account").then((m) => ({ Component: m.AccountPage })) }, ...toRecord],
+  admin: [
+    { index: true, lazy: () => import("@/app/Admin").then((m) => ({ Component: m.AdminPage })) },
+    { path: "agents", lazy: () => import("@/app/Agents").then((m) => ({ Component: m.AgentConsole })) },
+    { path: "agents/:id", lazy: () => import("@/app/Agents").then((m) => ({ Component: m.AdminAgentPage })) },
+    ...toRecord,
+  ],
+  account: [
+    { index: true, lazy: () => import("./Account").then((m) => ({ Component: m.AccountPage })) },
+    { path: "agents", lazy: () => import("./AccountAgents").then((m) => ({ Component: m.AccountAgentsPage })) },
+    { path: "agents/:id", lazy: () => import("./AccountAgents").then((m) => ({ Component: m.AccountAgentPage })) },
+    ...toRecord,
+  ],
   data: [
     { index: true, element: <DataIndex /> },
     { path: "e/:entity", lazy: () => import("@/app/ListView").then((m) => ({ Component: m.ListView })) },
     { path: "e/:entity/:id", lazy: () => import("@/app/FormView").then((m) => ({ Component: m.FormView })) },
     { path: "approvals", lazy: () => import("@/app/Approvals").then((m) => ({ Component: m.ApprovalsPage })) },
+    { path: "agent-requests/:id", lazy: () => import("@/app/AgentRequest").then((m) => ({ Component: m.AgentRequestPage })) },
+    { path: "open/AgentRequest/:id", lazy: () => import("@/app/AgentRequest").then((m) => ({ Component: m.OpenAgentRequest })) },
     { path: "r/:name", lazy: () => import("@/app/ReportView").then((m) => ({ Component: m.ReportView })) },
     // Customize, for every workspace on the shell, with ERP or without.
     { path: "customize/new", lazy: () => import("@/app/EntityDesigner").then((m) => ({ Component: m.EntityDesignerPage })) },

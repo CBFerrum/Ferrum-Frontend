@@ -107,3 +107,22 @@ describe("the index of approval policies", () => {
     expect(await violations(html)).toEqual([]);
   });
 });
+
+describe("agents' requests (AG-11)", () => {
+  const withAgents = (open: boolean) => {
+    const qc = new QueryClient();
+    qc.setQueryData(["approvals"], { to_decide: [], awaiting_others: [] });
+    qc.setQueryData(["meta"], { version: 1, packages: [], modules: [], entities: [], warnings: [], agents: { open } });
+    qc.setQueryData(["agent-requests", "decide"], { requests: [{ id: "q1", status: "pending", capability: { id: "selling.sales_invoice.submit", label: "Submit a Sales Invoice" }, agent: { id: "a1", name: "Claude (Asha)" }, owner: { id: "u1", name: "Asha Rao" }, created_at: "2026-12-03T08:00:00Z" }] });
+    return renderToString(<QueryClientProvider client={qc}><StaticRouter location="/approvals"><ApprovalsPage /></StaticRouter></QueryClientProvider>);
+  };
+  it("lists the requests waiting for this person under their own heading, each opening its page", () => {
+    const html = withAgents(true);
+    expect(html).toContain("Agents&#x27; requests");
+    expect(html).toContain("Submit a Sales Invoice");
+    expect(html).toContain('href="/agent-requests/q1"');
+  });
+  it("is hidden while agents are not open", () => {
+    expect(withAgents(false)).not.toContain("Agents&#x27; requests");
+  });
+});

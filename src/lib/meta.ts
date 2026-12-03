@@ -267,7 +267,7 @@ export interface MetaIndex {
   entities: EntitySummary[];
   warnings: unknown[];
   /** Whether AI assistants may connect as agents (A2-A3 §2.10): absent means closed. */
-  agents?: { open?: boolean };
+  agents?: { open?: boolean; /** AG-11 (assumed): false where members may not make agents. */ members_may_create?: boolean };
 }
 
 export interface Me {
