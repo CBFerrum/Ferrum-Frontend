@@ -5972,6 +5972,14 @@ const words: Record<string, string> = {
   "Servers": "सर्वर",
   "Customer apps": "ग्राहक ऐप",
   "API access": "API पहुँच",
+  "Copy it now: it is not shown again.": "इसे अभी कॉपी करें: यह फिर नहीं दिखेगा।",
+  "The one before keeps working for {hours} hours.": "पिछला {hours} घंटे तक काम करता रहता है।",
+  "When a secret is replaced, the one before keeps working for (hours)": "जब कोई रहस्य बदला जाता है, पिछला इतने समय काम करता है (घंटे)",
+  "No program reaches this workspace yet": "अभी कोई प्रोग्राम इस कार्यक्षेत्र तक नहीं पहुँचता",
+  "Publishable keys": "प्रकाशन योग्य कुंजियाँ",
+  "New renderer secret": "नया रेंडरर रहस्य",
+  "Use per key, 30 days": "प्रति कुंजी उपयोग, 30 दिन",
+  "Rotate": "बदलें",
 };
 
 export default words;

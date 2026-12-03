@@ -7,6 +7,7 @@ import { t as tr, isolate } from "@ferrum/client";
 import { api, ApiError, errorMessage } from "../lib/api";
 import { Badge, Button, confirmDialog, EmptyState, ErrorState, toast } from "../ui/kit";
 import { TableSkeleton } from "../ui/patterns";
+import { ApiKeysSection } from "./ApiKeys";
 
 export type ApiLevel = "off" | "server" | "customer";
 export interface ApiApp {
@@ -101,6 +102,7 @@ export function ApiAccess() {
           </div>
         )}
       </section>
+      {q.data && <ApiKeysSection overview={q.data} />}
     </div>
   );
 }

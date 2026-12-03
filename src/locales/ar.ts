@@ -5971,6 +5971,14 @@ const words: Record<string, string> = {
   "Servers": "الخوادم",
   "Customer apps": "تطبيقات العملاء",
   "API access": "الوصول إلى الواجهة البرمجية",
+  "Copy it now: it is not shown again.": "انسخه الآن: لن يُعرض مجددًا.",
+  "The one before keeps working for {hours} hours.": "يبقى السابق يعمل لمدة {hours} ساعة.",
+  "When a secret is replaced, the one before keeps working for (hours)": "عند استبدال سرّ، يبقى السابق يعمل لمدة (ساعات)",
+  "No program reaches this workspace yet": "لا يصل أي برنامج إلى مساحة العمل هذه بعد",
+  "Publishable keys": "المفاتيح القابلة للنشر",
+  "New renderer secret": "سرّ عارض جديد",
+  "Use per key, 30 days": "الاستخدام لكل مفتاح، 30 يومًا",
+  "Rotate": "تدوير",
 };
 
 export default words;

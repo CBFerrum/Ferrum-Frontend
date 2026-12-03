@@ -1,85 +1,72 @@
 // @vitest-environment jsdom
-// API keys with networks: listed with each key, set when one is made, edited afterwards. Shapes from server/src/controllers/auth.rs
-// (list_keys, create_key, update_key) and server/tests/access_it.rs; the `network` refusal is the server's, the screen only edits.
-
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act } from "react";
-import { createRoot } from "react-dom/client";
+// FE-API-2 API access, keys: a publishable key's value with Copy; a renderer secret, an integration's key and a rotated
+// key each shown once (with the overlap where one is honoured); use per key.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { violations } from "../test/axe";
-import { ApiKeys, keyFrom } from "./Admin";
+import { act } from "react";
+import { button, cleanup, click, json, mountPage } from "../test/agentsHarness";
+import { ApiAccess } from "./ApiAccess";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-// jsdom has no showModal: it only has to set `open`.
-HTMLDialogElement.prototype.showModal = function () {
-  this.setAttribute("open", "");
+afterEach(cleanup);
+const OVERVIEW = {
+  apps: [],
+  publishable: [{ id: "p1", name: "Shop front", value: "pk_live_abc", origins: ["https://shop.acme.test"] }],
+  integrations: [{ id: "i1", name: "Warehouse", role: "Integration: Warehouse" }],
+  keys: [{ id: "k1", name: "Nightly sync", owner: { name: "Asha Rao" }, calls_30d: 420, refused_30d: 3, last_used_at: "2026-12-03T02:00:00Z" }],
 };
-HTMLDialogElement.prototype.close = function () {
-  this.removeAttribute("open");
-};
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  document.body.innerHTML = "";
-});
+const mount = () =>
+  mountPage("/admin", "/admin", ApiAccess, (c) => {
+    if (c.path === "/api/admin/api") return json(200, OVERVIEW);
+    if (c.path === "/api/admin/publishable-keys/p1/renderer") return json(200, { secret: "rs_once_1" });
+    if (c.path === "/api/admin/integrations/i1/keys") return json(201, { id: "k9", key: "fk_once_2" });
+    if (c.path === "/api/auth/api_keys/k1/rotate") return json(200, { id: "k1b", key: "fk_once_3" });
+    return undefined;
+  }, { admin: true });
+const inRow = (sel: string, text: string) => [...document.querySelectorAll(`${sel} button`)].find((b) => b.textContent === text) as HTMLButtonElement;
+const secret = () => document.querySelector("[data-testid=secret]")?.textContent;
 
-const key = (id: string, name: string, networks: string[]) => ({ id, name, prefix: "fk_ab12_…", created_at: "2026-11-14T09:30:12Z", expires_at: null, revoked_at: null, last_used_at: null, scope: null, networks });
-const keys = { keys: [key("k1", "pinned", ["10.0.0.0/8", "2001:db8::/32"]), key("k2", "free", [])] };
-const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-
-async function open(answer: (method: string, url: string, body: any) => Response) {
-  const calls: { method: string; url: string; body: any }[] = [];
-  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
-    const method = init?.method ?? "GET";
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-    if (method !== "GET") calls.push({ method, url, body });
-    return method === "GET" ? json(200, keys) : answer(method, url, body);
-  }));
-  const host = document.createElement("div");
-  document.body.append(host);
-  await act(async () => {
-    createRoot(host).render(<QueryClientProvider client={new QueryClient()}><ApiKeys /></QueryClientProvider>);
-  });
-  await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
-  return { host, calls };
-}
-const set = async (el: HTMLInputElement, value: string) =>
-  act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, value);
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-const click = (el: Element) => act(async () => void el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-const button = (host: ParentNode, label: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === label || b.getAttribute("aria-label") === label)!;
-
-describe("API keys with networks", () => {
-  it("lists where each works from, anywhere for none", async () => {
-    const { host } = await open(() => json(204, {}));
-    expect(keyFrom([])).toBe("anywhere");
-    const rows = [...host.querySelectorAll("tbody tr")].map((r) => r.textContent);
-    expect(rows[0]).toContain("10.0.0.0/8, 2001:db8::/32");
-    expect(rows[1]).toContain("anywhere");
-    expect(await violations(host.innerHTML)).toEqual([]);
+describe("API access: keys", () => {
+  it("publishable key shows its value and copies it", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await mount();
+    expect(document.querySelector("tr[data-key='p1']")?.textContent).toContain("pk_live_abc");
+    await act(async () => inRow("tr[data-key='p1']", "Copy").click());
+    expect(writeText).toHaveBeenCalledWith("pk_live_abc");
   });
 
-  it("makes a key with its networks", async () => {
-    const { host, calls } = await open(() => json(201, { id: "k3", key: "fk_x", note: "Store this key now; it cannot be shown again." }));
-    await set(host.querySelector("#key-name")!, "scanner");
-    await click(button(host, "Add a network"));
-    await set(host.querySelector('[aria-label="Network 1"]')!, "10.0.0.0/8");
-    await act(async () => void host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ method: "POST", url: "/api/auth/api_keys", body: { name: "scanner", networks: ["10.0.0.0/8"] } });
+  it("the renderer secret is shown once with its overlap", async () => {
+    const { calls } = await mount();
+    await click(inRow("tr[data-key='p1']", "New renderer secret"));
+    expect(calls.find((c) => c.path.endsWith("/renderer"))?.body).toEqual({ overlap_hours: 24 });
+    expect(secret()).toBe("rs_once_1");
+    expect(document.body.textContent).toContain("The one before keeps working for 24 hours.");
+    cleanup();
+    await mount();
+    expect(document.body.textContent).not.toContain("rs_once_1");
   });
 
-  it("edits a key's networks with PATCH, and shows the server's refusal as it is", async () => {
-    const refusal = "10.0.0.1/8 is not a network: write 10.0.0.0/8 or 2001:db8::/32";
-    const { host, calls } = await open(() => json(422, { error: "validation_failed", message: refusal }));
-    await click(button(host, "Networks of pinned"));
-    const dialog = document.querySelector("dialog[open]")!;
-    await click(button(dialog, "Remove network 2"));
-    await set(dialog.querySelector('[aria-label="Network 1"]')!, "10.0.0.1/8");
-    await act(async () => void dialog.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-    expect(calls).toEqual([{ method: "PATCH", url: "/api/auth/api_keys/k1", body: { networks: ["10.0.0.1/8"] } }]);
-    expect(dialog.textContent).toContain(refusal);
+  it("an integration's secret is shown once", async () => {
+    await mount();
+    await click(inRow("tr[data-integration='i1']", "New key"));
+    expect(secret()).toBe("fk_once_2");
+    expect(document.body.textContent?.split("fk_once_2").length).toBe(2);
+  });
+
+  it("usage per key", async () => {
+    await mount();
+    const row = document.querySelector("tr[data-usage='k1']")?.textContent ?? "";
+    expect(row).toContain("Nightly sync");
+    expect(row).toContain("Asha Rao");
+    expect(row).toContain("420");
+    expect(row).toContain("3");
+  });
+
+  it("rotating a key shows the new secret and the overlap", async () => {
+    const { calls } = await mount();
+    await click(inRow("tr[data-usage='k1']", "Rotate"));
+    expect(calls.find((c) => c.path.endsWith("/rotate"))?.body).toEqual({ overlap_hours: 24 });
+    expect(secret()).toBe("fk_once_3");
+    expect(document.body.textContent).toContain("The one before keeps working for 24 hours.");
+    expect(button("Copy")).toBeDefined();
   });
 });
