@@ -54,6 +54,8 @@ export function chartRecord({ rec, query }: ChartDraft): ChartRecord {
     builtin_params: source === "builtin" && Object.keys(params).length ? params : null,
     x_field: rec.x_field || null,
     group_field: rec.chart_type === "matrix" ? rec.group_field || null : null,
+    // Sent only when on (DashboardChart.options is the platform need noted in frontend-STATE.md).
+    options: rec.chart_type === "matrix" && rec.options?.scale ? { scale: true } : undefined,
     y_fields: blank(rec.y_fields, (v) => !v.length),
     colors: blank(rec.colors, (v) => !v.length),
     accepts: blank(rec.accepts, (v) => !Object.keys(v).length),

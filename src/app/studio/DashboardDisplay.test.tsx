@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { displayInterval, type DashboardData } from "@/lib/studio";
-import { DashboardDisplay } from "./DashboardDisplay";
+import { DashboardDisplay, LARGE_ROOT } from "./DashboardDisplay";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const roots: Root[] = [];
@@ -27,11 +27,13 @@ const DATA: DashboardData = {
   items: [{ i: "a", x: 0, y: 0, w: 12, h: 2, widget: { type: "heading", text: "Tickets today", level: 2 } }],
 };
 
+let lastRouter: ReturnType<typeof createMemoryRouter>;
 async function open(path: string, answers: (() => Response)[]) {
   let n = 0;
   vi.stubGlobal("fetch", vi.fn(async (url: string) => (String(url).includes("/dashboards/d1/data") ? answers[Math.min(n++, answers.length - 1)]() : json(404, {}))));
   const client = new QueryClient();
   const router = createMemoryRouter([{ path: "/studio/dashboards/:id/display", Component: DashboardDisplay }], { initialEntries: [path] });
+  lastRouter = router;
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   roots.push(root);
   await act(async () => root.render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>));
@@ -75,5 +77,20 @@ describe("the display page", () => {
     expect(document.body.textContent).toContain("You do not have access to this dashboard's data");
     expect(document.body.textContent).not.toContain("Could not open this dashboard");
     expect(document.body.textContent).not.toContain("Nothing here yet");
+  });
+
+  it("larger type is kept in the address and applied", async () => {
+    await open("/studio/dashboards/d1/display?size=large", [() => json(200, DATA)]);
+    expect(document.documentElement.style.fontSize).toBe(LARGE_ROOT);
+    const toggle = [...document.querySelectorAll("header button")].find((b) => b.textContent?.includes("Larger type")) as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    await act(async () => toggle.click());
+    await flush();
+    expect(lastRouter.state.location.search).not.toContain("size=large");
+    expect(document.documentElement.style.fontSize).toBe("");
+    await act(async () => toggle.click());
+    await flush();
+    expect(lastRouter.state.location.search).toContain("size=large");
+    expect(document.documentElement.style.fontSize).toBe(LARGE_ROOT);
   });
 });

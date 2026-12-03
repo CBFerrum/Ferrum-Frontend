@@ -26,7 +26,7 @@ import {
   type ResultLike,
   type ResultRow,
 } from "@/lib/studio";
-import { compactTick, describeChart, formatShare, shortLabel, smallSeries, toHeat, toScatter, toMatrix, toSingle, toSlices, type Slice } from "./charts";
+import { compactTick, describeChart, formatShare, shortLabel, smallSeries, toHeat, toScatter, scaleFill, toMatrix, toSingle, toSlices, type Slice } from "./charts";
 import type { DrillPoint } from "./drill";
 import { useReducedMotion } from "./ui";
 import { t as tr, isolate } from "@ferrum/client";
@@ -41,6 +41,8 @@ export interface ChartViewProps {
   /** A point, bar or slice was clicked: the dimension values it stands for (query results only). */
   onPoint?: (points: DrillPoint[]) => void;
   className?: string;
+  /** A matrix's cells shaded by value (the chart's `options.scale`). */
+  scale?: boolean;
 }
 
 /** Chart options the viewer's workspace sets (fiscal quarters). */
@@ -60,7 +62,7 @@ const Center = ({ children, className }: { children: ReactNode; className?: stri
   <div className={cn("flex h-full min-h-24 items-center justify-center p-4 text-center text-sm text-muted-foreground", className)}>{children}</div>
 );
 
-export function ChartView({ type, data, x, y, colors, title, onPoint, className }: ChartViewProps) {
+export function ChartView({ type, data, x, y, colors, title, onPoint, className, scale }: ChartViewProps) {
   const o = useChartOptions(x, y, colors);
   const reduced = useReducedMotion();
   const body = (() => {
@@ -80,7 +82,7 @@ export function ChartView({ type, data, x, y, colors, title, onPoint, className 
       case "table":
         return <ResultTable data={data} onRow={onPoint} className="h-full" />;
       case "matrix":
-        return <MatrixTable data={data} o={o} title={title} />;
+        return <MatrixTable data={data} o={o} title={title} scale={!!scale} />;
       case "number": {
         const s = toSingle(data, o);
         return (
@@ -541,7 +543,7 @@ function ScatterView({ data, o, title, reduced, onPoint }: { data: ResultLike; o
 
 /** The result as a table (every chart's accessible equivalent); `onRow` adds a drill-down per row. */
 /** A matrix: a real table, column and row headers, one measure per cell (S8-2). */
-function MatrixTable({ data, o, title }: { data: ResultLike; o: ChartOptions; title: string }) {
+function MatrixTable({ data, o, title, scale }: { data: ResultLike; o: ChartOptions; title: string; scale: boolean }) {
   const m = toMatrix(data, o);
   if (!m.ok) return <Center>{tr("A matrix needs two groupings and one measure.")}</Center>;
   return (
@@ -564,15 +566,37 @@ function MatrixTable({ data, o, title }: { data: ResultLike; o: ChartOptions; ti
           {m.rows.map((r) => (
             <TableRow key={r}>
               <TableHead scope="row">{isolate(r)}</TableHead>
-              {m.cols.map((c) => (
-                <TableCell key={c} className="text-end font-mono tabular-nums">
-                  {isolate(m.cell(r, c))}
-                </TableCell>
-              ))}
+              {m.cols.map((c) => {
+                // Never colour alone: the number stays written, and the cell is named by its row and column.
+                const step = scale ? m.step(r, c) : undefined;
+                return (
+                  <TableCell
+                    key={c}
+                    className="text-end font-mono tabular-nums"
+                    data-step={step}
+                    style={step ? { background: scaleFill(step) } : undefined}
+                    aria-label={tr("{row}, {column}: {value}", { row: r, column: c, value: m.cell(r, c) || "—" })}
+                  >
+                    {isolate(m.cell(r, c))}
+                  </TableCell>
+                );
+              })}
             </TableRow>
           ))}
         </TableBody>
       </Table>
+      {scale && m.range && (
+        <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <span>{isolate(m.range[0])}</span>
+          <span className="inline-flex" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((s) => (
+              <span key={s} className="size-3" style={{ background: scaleFill(s) }} />
+            ))}
+          </span>
+          <span>{isolate(m.range[1])}</span>
+          <span className="sr-only">{tr("Shaded from the lowest value to the highest")}</span>
+        </p>
+      )}
     </div>
   );
 }

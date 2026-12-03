@@ -230,7 +230,17 @@ export function toMatrix(result: ResultLike, o: ChartOptions = {}) {
     return c.options?.length ? [...c.options, ...seen.filter((v) => !c.options!.includes(v))] : seen;
   };
   const cells = new Map<string, string>();
-  if (col && row && measure) for (const r of result.rows) cells.set(`${label(row, r)}\u0000${label(col, r)}`, formatCell(measure, r[measure.name], r, o));
+  const raw = new Map<string, number>();
+  if (col && row && measure)
+    for (const r of result.rows) {
+      const key = `${label(row, r)}\u0000${label(col, r)}`;
+      cells.set(key, formatCell(measure, r[measure.name], r, o));
+      const n = toNumber(r[measure.name]);
+      if (n !== null && n !== undefined && Number.isFinite(n)) raw.set(key, n);
+    }
+  // Five steps by quantile of the cells that hold a number (matrix-scale): 1 for the lowest fifth up to 5.
+  const sorted = [...raw.values()].sort((a, b) => a - b);
+  const stepOf = (v: number) => (sorted.length < 2 ? 1 : Math.min(5, Math.floor((sorted.indexOf(v) / (sorted.length - 1)) * 5) + 1));
   return {
     ok: !!(col && row && measure),
     colColumn: col,
@@ -239,8 +249,18 @@ export function toMatrix(result: ResultLike, o: ChartOptions = {}) {
     cols: keys(col),
     rows: keys(row),
     cell: (r: string, c: string) => cells.get(`${r}\u0000${c}`) ?? "",
+    /** 1 (lowest) to 5 (highest); undefined for a cell without a number. */
+    step: (r: string, c: string) => {
+      const v = raw.get(`${r}\u0000${c}`);
+      return v === undefined ? undefined : stepOf(v);
+    },
+    /** The lowest and highest values, as written in the cells. */
+    range: sorted.length ? ([formatCell(measure!, sorted[0], undefined, o), formatCell(measure!, sorted[sorted.length - 1], undefined, o)] as const) : null,
   };
 }
+
+/** A shaded cell's background: the kit's first chart colour at 10 to 50% (never more, so the text keeps its contrast). */
+export const scaleFill = (step: number) => `color-mix(in oklab, var(--chart-1) ${Math.min(Math.max(step, 1), 5) * 10}%, transparent)`;
 
 /** Axis ticks: `1.2K`, `3.4M` (whole numbers below 1000 as they are). */
 export function compactTick(n: unknown, locale?: string): string {

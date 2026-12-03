@@ -346,6 +346,8 @@ export interface ChartRecord extends StudioRecord {
   x_field?: string | null;
   /** S8-2, `matrix` only: the second dimension, its rows. */
   group_field?: string | null;
+  /** Display options (matrix-scale). ASSUMED: a json field `options` on DashboardChart, carried in the chart's summary. */
+  options?: ChartDisplayOptions | null;
   /** Defaults to every measure. */
   y_fields?: string[] | null;
   colors?: string[] | null;
@@ -569,7 +571,7 @@ interface Summary {
 }
 
 export type ReportSummary = Summary & Pick<ReportRecord, "kind" | "base_entity" | "columns" | "chart" | "space">;
-export type ChartSummary = Summary & Pick<ChartRecord, "chart_type" | "source" | "base_entity" | "colors" | "builtin_report"> & { x: string | null; y: string[] };
+export type ChartSummary = Summary & Pick<ChartRecord, "chart_type" | "source" | "base_entity" | "colors" | "builtin_report" | "options"> & { x: string | null; y: string[] };
 export type CardSummary = Summary & Pick<CardRecord, "base_entity" | "format" | "precision" | "color"> & { /** The currency code. */ currency?: string | null };
 
 export interface ReportRun {
@@ -659,6 +661,11 @@ export interface SpaceData {
 export interface StudioPerson {
   id?: string;
   email: string;
+}
+
+/** A chart's display options: `scale` shades a matrix's cells by value (matrix-scale). */
+export interface ChartDisplayOptions {
+  scale?: boolean;
 }
 
 /** S8-2 `NumberCard.direction`. */

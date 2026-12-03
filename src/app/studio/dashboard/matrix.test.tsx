@@ -51,3 +51,37 @@ describe("a table chart", () => {
     expect(html("table")).toContain("<table");
   });
 });
+
+describe("a matrix shaded by value (matrix-scale)", () => {
+  const five: QueryResult = {
+    ...byStatusAndOwner,
+    rows: [
+      { status: "Open", owner: "Ann", count: 1 },
+      { status: "Pending", owner: "Ann", count: 2 },
+      { status: "Closed", owner: "Ann", count: 3 },
+      { status: "Open", owner: "Bo", count: 4 },
+      { status: "Pending", owner: "Bo", count: 5 },
+    ],
+  };
+  const shaded = (scale: boolean) =>
+    renderToString(<QueryClientProvider client={new QueryClient()}><ChartView type="matrix" data={five} x="status" title="Tickets" scale={scale} /></QueryClientProvider>);
+
+  it("shades matrix cells in five steps and keeps the numbers", () => {
+    const m = toMatrix(five, { x: "status" });
+    expect([m.step("Ann", "Open"), m.step("Ann", "Pending"), m.step("Ann", "Closed"), m.step("Bo", "Open"), m.step("Bo", "Pending")]).toEqual([1, 2, 3, 4, 5]);
+    expect(m.step("Bo", "Closed")).toBeUndefined();
+    const h = shaded(true);
+    for (const n of [10, 20, 30, 40, 50]) expect(h).toContain(`var(--chart-1) ${n}%`);
+    expect(h).not.toContain("var(--chart-1) 60%");
+    expect(text(h)).toMatch(/\b5\b/);
+    expect(h).toContain('aria-label="Bo, Pending: 5"');
+    expect(text(h)).toContain("Shaded from the lowest value to the highest");
+  });
+
+  it("a matrix without the option is a plain table", () => {
+    const h = shaded(false);
+    expect(h).toContain("<table");
+    expect(h).not.toContain("--chart-1");
+    expect(h).not.toContain("data-step");
+  });
+});

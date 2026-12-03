@@ -332,7 +332,7 @@ function ChartEditor({
             )}
             <Messages list={issuesAt(issues, "chart_type")} />
           </Section>
-          <AxesSettings type={rec.chart_type} columns={columns} x={rec.x_field ?? null} y={rec.y_fields ?? []} onX={(x_field) => setRec({ x_field })} onY={(y_fields) => setRec({ y_fields })} issues={issues} group={rec.group_field ?? null} onGroup={(group_field) => setRec({ group_field })} />
+          <AxesSettings type={rec.chart_type} columns={columns} x={rec.x_field ?? null} y={rec.y_fields ?? []} onX={(x_field) => setRec({ x_field })} onY={(y_fields) => setRec({ y_fields })} issues={issues} group={rec.group_field ?? null} onGroup={(group_field) => setRec({ group_field })} scale={!!rec.options?.scale} onScale={(on) => setRec({ options: { ...rec.options, scale: on } })} />
           <ColorsSettings colors={rec.colors ?? []} labels={seriesLabels(rec, preview.data?.data)} onChange={(colors, key) => setRec({ colors }, key)} issues={issues} />
         </TabsContent>
         <TabsContent value="settings" className="grid gap-5 pt-3">
@@ -370,7 +370,7 @@ function ChartEditor({
         ) : table ? (
           <ResultTable data={preview.data.data} className="h-full" />
         ) : (
-          <ChartView type={rec.chart_type} data={preview.data.data} x={rec.x_field} y={rec.y_fields} colors={rec.colors} title={rec.label || tr("Preview")} />
+          <ChartView type={rec.chart_type} data={preview.data.data} x={rec.x_field} y={rec.y_fields} colors={rec.colors} title={rec.label || tr("Preview")} scale={!!rec.options?.scale} />
         )}
         {!!preview.error && !!preview.data && <p className="absolute inset-x-3 bottom-2 rounded bg-destructive/10 px-2 py-1 text-xs text-destructive">{isolate(errorMessage(preview.error, false))}</p>}
       </div>
@@ -520,7 +520,7 @@ function BuiltinSettings({
   );
 }
 
-function AxesSettings({ type, columns, x, y, onX, onY, issues, group, onGroup }: { type: ChartType; columns: ResultColumn[] | undefined; x: string | null; y: string[]; onX: (x: string | null) => void; onY: (y: string[] | null) => void; issues: Issue[]; group: string | null; onGroup: (g: string | null) => void }) {
+function AxesSettings({ type, columns, x, y, onX, onY, issues, group, onGroup, scale, onScale }: { type: ChartType; columns: ResultColumn[] | undefined; x: string | null; y: string[]; onX: (x: string | null) => void; onY: (y: string[] | null) => void; issues: Issue[]; group: string | null; onGroup: (g: string | null) => void; scale: boolean; onScale: (on: boolean) => void }) {
   if (!columns) return <Section title={tr("Axes")} hint={tr("The preview's columns appear here once it runs.")}>{null}</Section>;
   const axes = axisColumns(columns);
   const values = valueColumns(columns);
@@ -569,6 +569,12 @@ function AxesSettings({ type, columns, x, y, onX, onY, issues, group, onGroup }:
           </Select>
           <Messages list={issuesAt(issues, "group_field")} />
         </div>
+      )}
+      {type === "matrix" && (
+        <Label className="flex items-center gap-2 text-sm font-normal">
+          <Checkbox checked={!!scale} onCheckedChange={(on) => onScale(on === true)} />
+          {tr("Shade cells by value")}
+        </Label>
       )}
       <fieldset className="grid gap-1.5">
         <legend className="mb-1 text-xs text-muted-foreground">{single ? tr("Value (none ticked: the first)") : tr("Values (none ticked: all of them)")}</legend>

@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, LayoutDashboard, Lock, Maximize, Printer } from "lucide-react";
+import { ALargeSmall, ArrowLeft, LayoutDashboard, Lock, Maximize, Printer } from "lucide-react";
 import { formatMoment } from "@/lib/format";
 import { noDataAccess, useDisplayData, type DashboardData } from "@/lib/studio";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,10 @@ const time = (at: number) => formatMoment(at, { timeStyle: "short" });
 
 export function DashboardDisplay() {
   const { id = "" } = useParams();
-  const [sp] = useSearchParams();
+  const [sp, setSp] = useSearchParams();
   const embed = sp.get("embed") === "1";
+  const large = sp.get("size") === "large";
+  useLargerType(large);
   const print = sp.get("print") === "1";
   const q = useDisplayData(id);
   const frame = useRef<HTMLDivElement>(null);
@@ -52,6 +54,24 @@ export function DashboardDisplay() {
           <span className="text-base text-muted-foreground" aria-live="polite">
             {failedAt ? tr("Could not refresh at {time}", { time: time(failedAt) }) : tr("As of {time}", { time: time(q.dataUpdatedAt) })}
           </span>
+          <Button
+            variant="outline"
+            className="print:hidden"
+            aria-pressed={large}
+            onClick={() =>
+              setSp(
+                (p) => {
+                  const n = new URLSearchParams(p);
+                  if (large) n.delete("size");
+                  else n.set("size", "large");
+                  return n;
+                },
+                { replace: true },
+              )
+            }
+          >
+            <ALargeSmall /> {tr("Larger type")}
+          </Button>
           <Button variant="outline" className="print:hidden" onClick={() => void frame.current?.requestFullscreen?.().catch(() => {})}>
             <Maximize /> {tr("Full screen")}
           </Button>
@@ -89,6 +109,21 @@ export function DisplayGrid({ id, data }: { id: string; data: DashboardData }) {
       <DrillDownSheet target={drill} onClose={() => setDrill(null)} />
     </WidgetEnvProvider>
   );
+}
+
+/** `?size=large` (display-type): every size of the page is in rem, so the root's size scales the whole display; a
+ *  quarter larger than the workspace's own 87.5%, put back when the page closes or the toggle is turned off. */
+export const LARGE_ROOT = "109.375%";
+function useLargerType(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    root.style.fontSize = LARGE_ROOT;
+    return () => {
+      root.style.fontSize = before;
+    };
+  }, [on]);
 }
 
 /** Keeps the screen on while the page is shown, where the browser allows it; asks again when the page comes back. */

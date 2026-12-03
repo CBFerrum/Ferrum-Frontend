@@ -122,7 +122,7 @@ export function ChartWidget({
   handle,
   editMenu,
 }: {
-  chart: Pick<ChartSummary, "id" | "label" | "chart_type" | "x" | "y" | "colors" | "source">;
+  chart: Pick<ChartSummary, "id" | "label" | "chart_type" | "x" | "y" | "colors" | "source"> & { options?: ChartSummary["options"] };
   data: QueryResult | BuiltinResult;
   drillDown?: DrillDown | null;
   handle?: ReactNode;
@@ -148,7 +148,7 @@ export function ChartWidget({
     table ? (
       <ResultTable data={data} onRow={onPoint} className="h-full" />
     ) : (
-      <ChartView type={chart.chart_type} data={data} x={chart.x} y={chart.y} colors={chart.colors} title={isolate(chart.label)} onPoint={onPoint} className={big ? "min-h-[50vh]" : undefined} />
+      <ChartView type={chart.chart_type} data={data} x={chart.x} y={chart.y} colors={chart.colors} title={isolate(chart.label)} onPoint={onPoint} scale={!!chart.options?.scale} className={big ? "min-h-[50vh]" : undefined} />
     );
   const menu = (
     <>

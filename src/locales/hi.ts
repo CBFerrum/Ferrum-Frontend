@@ -5814,6 +5814,10 @@ const words: Record<string, string> = {
   "No app here offers a figure to show": "यहाँ कोई ऐप दिखाने के लिए आँकड़ा नहीं देता",
   "You do not have access to this operation": "आपके पास इस ऑपरेशन तक पहुँच नहीं है",
   "What the operation answers appears here once the space is saved.": "स्पेस सहेजे जाने के बाद ऑपरेशन का उत्तर यहाँ दिखेगा।",
+  "Shade cells by value": "मान के अनुसार सेल छायांकित करें",
+  "{row}, {column}: {value}": "{row}, {column}: {value}",
+  "Shaded from the lowest value to the highest": "सबसे कम मान से सबसे अधिक तक छायांकित",
+  "Larger type": "बड़ा अक्षर",
 };
 
 export default words;

@@ -5813,6 +5813,10 @@ const words: Record<string, string> = {
   "No app here offers a figure to show": "لا يقدّم أي تطبيق هنا رقمًا لعرضه",
   "You do not have access to this operation": "ليس لديك وصول إلى هذه العملية",
   "What the operation answers appears here once the space is saved.": "يظهر هنا ما تُجيب به العملية بعد حفظ المساحة.",
+  "Shade cells by value": "تظليل الخلايا حسب القيمة",
+  "{row}, {column}: {value}": "{row}، {column}: {value}",
+  "Shaded from the lowest value to the highest": "مظلّلة من أدنى قيمة إلى أعلاها",
+  "Larger type": "خط أكبر",
 };
 
 export default words;
