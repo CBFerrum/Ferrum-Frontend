@@ -23,7 +23,6 @@ export function DashboardDisplay() {
   const [sp, setSp] = useSearchParams();
   const embed = sp.get("embed") === "1";
   const large = sp.get("size") === "large";
-  useLargerType(large);
   const print = sp.get("print") === "1";
   const q = useDisplayData(id);
   const frame = useRef<HTMLDivElement>(null);
@@ -42,7 +41,7 @@ export function DashboardDisplay() {
   const failedAt = q.isError && q.errorUpdatedAt > q.dataUpdatedAt ? q.errorUpdatedAt : 0;
 
   return (
-    <div ref={frame} className="dash-display fixed inset-0 z-50 overflow-auto bg-background p-4 print:static print:overflow-visible print:p-0 sm:p-6">
+    <div ref={frame} className={`dash-display ${large ? "dash-display-large" : ""} fixed inset-0 z-50 overflow-auto bg-background p-4 print:static print:overflow-visible print:p-0 sm:p-6`}>
       {!embed && (
         <header className="mb-4 flex flex-wrap items-center gap-3">
           <Button asChild variant="ghost" size="icon" className="print:hidden">
@@ -109,21 +108,6 @@ export function DisplayGrid({ id, data }: { id: string; data: DashboardData }) {
       <DrillDownSheet target={drill} onClose={() => setDrill(null)} />
     </WidgetEnvProvider>
   );
-}
-
-/** `?size=large` (display-type): every size of the page is in rem, so the root's size scales the whole display; a
- *  quarter larger than the workspace's own 87.5%, put back when the page closes or the toggle is turned off. */
-export const LARGE_ROOT = "109.375%";
-function useLargerType(on: boolean) {
-  useEffect(() => {
-    if (!on) return;
-    const root = document.documentElement;
-    const before = root.style.fontSize;
-    root.style.fontSize = LARGE_ROOT;
-    return () => {
-      root.style.fontSize = before;
-    };
-  }, [on]);
 }
 
 /** Keeps the screen on while the page is shown, where the browser allows it; asks again when the page comes back. */

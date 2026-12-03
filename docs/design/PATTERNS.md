@@ -304,6 +304,9 @@ export function Home() {
 
 The same home compiles and runs in `src/ui/home.test.tsx`; the gallery's "Work home" section shows a normal home, an empty one, one with an attention queue, tiles and the skeleton.
 
+## Public pages
+`import { PublicFrame, LanguageSwitch, EmbedSnippet, embedSnippet, BrandPreview, safeLink } from "@ferrum/kit";` (`src/ui/public.tsx`). `PublicFrame` wears the workspace's brand (skip link, logo or name, language switch, footer text and links) around any page people outside the workspace see, such as an app's public request page; without a brand it shows the workspace's name. `LanguageSwitch` is a plain GET form (`?lang=`) and renders nothing under two languages. `EmbedSnippet` and `embedSnippet` give the code that puts a public page on another site. `safeLink` is the check a brand's links pass (https, mailto, or a path of the same host). Nothing here sets a colour: the brand's stylesheet comes from the server after the theme.
+
 ## Task layouts
 
 These are compositions of what exists, not components.

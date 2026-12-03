@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { displayInterval, type DashboardData } from "@/lib/studio";
-import { DashboardDisplay, LARGE_ROOT } from "./DashboardDisplay";
+import { DashboardDisplay } from "./DashboardDisplay";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const roots: Root[] = [];
@@ -81,16 +81,26 @@ describe("the display page", () => {
 
   it("larger type is kept in the address and applied", async () => {
     await open("/studio/dashboards/d1/display?size=large", [() => json(200, DATA)]);
-    expect(document.documentElement.style.fontSize).toBe(LARGE_ROOT);
+    expect(document.querySelector(".dash-display")?.classList.contains("dash-display-large")).toBe(true);
+    expect(document.documentElement.style.fontSize).toBe("");
     const toggle = [...document.querySelectorAll("header button")].find((b) => b.textContent?.includes("Larger type")) as HTMLButtonElement;
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     await act(async () => toggle.click());
     await flush();
     expect(lastRouter.state.location.search).not.toContain("size=large");
-    expect(document.documentElement.style.fontSize).toBe("");
+    expect(document.querySelector(".dash-display")?.classList.contains("dash-display-large")).toBe(false);
     await act(async () => toggle.click());
     await flush();
     expect(lastRouter.state.location.search).toContain("size=large");
-    expect(document.documentElement.style.fontSize).toBe(LARGE_ROOT);
+    expect(document.querySelector(".dash-display")?.classList.contains("dash-display-large")).toBe(true);
+    expect(document.documentElement.style.fontSize).toBe("");
+  });
+
+  it("scales the type roles on the display's own container, never the root", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/index.css", "utf8");
+    const rule = css.slice(css.indexOf(".dash-display-large {"));
+    expect(rule.slice(0, rule.indexOf("}"))).toMatch(/--text-sm: calc\(13 \/ 14 \* 1rem \* var\(--display-scale\)\)/);
+    expect(css).not.toMatch(/(^|\n)(html|:root)\s*{[^}]*font-size:\s*\d+(\.\d+)?%/);
   });
 });

@@ -167,6 +167,29 @@
   --text-4xl--line-height: calc(40 / 14 * 1rem);
 }
 
+/* Larger type on a dashboard display (`?size=large`): the type roles scaled a quarter on that page's own container, never the root
+   font size. Every size on the page is a type role in rem, so redefining the roles here carries to all of it, the figures included. */
+.dash-display-large {
+  --display-scale: 1.25;
+  --text-xs: calc(12 / 14 * 1rem * var(--display-scale));
+  --text-xs--line-height: calc(16 / 14 * 1rem * var(--display-scale));
+  --text-sm: calc(13 / 14 * 1rem * var(--display-scale));
+  --text-sm--line-height: calc(18 / 14 * 1rem * var(--display-scale));
+  --text-base: calc(1rem * var(--display-scale));
+  --text-base--line-height: calc(20 / 14 * 1rem * var(--display-scale));
+  --text-lg: calc(16 / 14 * 1rem * var(--display-scale));
+  --text-lg--line-height: calc(24 / 14 * 1rem * var(--display-scale));
+  --text-xl: calc(18 / 14 * 1rem * var(--display-scale));
+  --text-xl--line-height: calc(24 / 14 * 1rem * var(--display-scale));
+  --text-2xl: calc(24 / 14 * 1rem * var(--display-scale));
+  --text-2xl--line-height: calc(32 / 14 * 1rem * var(--display-scale));
+  --text-3xl: calc(30 / 14 * 1rem * var(--display-scale));
+  --text-3xl--line-height: calc(36 / 14 * 1rem * var(--display-scale));
+  --text-4xl: calc(36 / 14 * 1rem * var(--display-scale));
+  --text-4xl--line-height: calc(40 / 14 * 1rem * var(--display-scale));
+  font-size: var(--text-base);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
