@@ -7,7 +7,7 @@ import { useAgentsOpen } from "../lib/agents";
 import { NavIcon } from "../../packages/kit/src/NavIcon";
 import { placed } from "../lib/placed";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, Fragment } from "react";
 import { Ellipsis } from "lucide-react";
 import { Button as UiButton } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -1224,6 +1224,8 @@ interface Permission {
   can_export: boolean;
   can_import: boolean;
   if_owner: boolean;
+  /** S9: an own-record rule's verbs that also reach the records of everyone below the person in the reporting lines. */
+  below?: BelowVerb[];
   read_groups: string[];
   write_groups: string[];
   /** Only records whose fields hold these values (`where`). */
@@ -1845,7 +1847,8 @@ function Roles() {
                   {perms.map((p) => {
                     const key = `${p.entity}|${p.if_owner}|${p.rule_key ?? ""}`;
                     return (
-                      <tr key={key}>
+                      <Fragment key={key}>
+                      <tr>
                         <td>{isolate(label(p.entity))}</td>
                         {ACTIONS.map((a) => {
                           const k = `can_${a}` as const;
@@ -1885,6 +1888,27 @@ function Roles() {
                           )}
                         </td>
                       </tr>
+                      {p.if_owner && !role?.portal && (
+                        <tr className="perm-below">
+                          <td className="muted">{tr("and for everyone below them")}</td>
+                          <td colSpan={ACTIONS.length + 1}>
+                            {BELOW_VERBS.map((v) => (
+                              <label key={v} className="check">
+                                <input
+                                  type="checkbox"
+                                  aria-label={tr("{verb} the records of everyone below them, {entity}", { verb: v, entity: label(p.entity) })}
+                                  checked={!!p.below?.includes(v)}
+                                  disabled={saving === key || !p[`can_${v}` as const]}
+                                  onChange={(e) => void put(withBelow(p, v, e.target.checked), key)}
+                                />{" "}
+                                {v}
+                              </label>
+                            ))}
+                            <span className="faint"> {tr("Field groups are not shown below.")}</span>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     );
                   })}
                 </tbody>
@@ -3514,6 +3538,18 @@ function KeyNetworksDialog({ value, onClose, onDone }: { value: ApiKey | null; o
       </form>
     </Dialog>
   );
+}
+
+export type BelowVerb = "read" | "write" | "export";
+export const BELOW_VERBS: BelowVerb[] = ["read", "write", "export"];
+
+/** The same rule with `verb` reaching everyone below them, or not; a verb not ticked above never reaches below. */
+export function withBelow<P extends { below?: BelowVerb[]; can_read: boolean; can_write: boolean; can_export: boolean }>(p: P, verb: BelowVerb, on: boolean): P {
+  const above = { read: p.can_read, write: p.can_write, export: p.can_export };
+  const now = new Set((p.below ?? []).filter((v) => above[v]));
+  if (on && above[verb]) now.add(verb);
+  else now.delete(verb);
+  return { ...p, below: BELOW_VERBS.filter((v) => now.has(v)) };
 }
 
 /** A records key's scope from what someone typed ("Customer=read; SalesInvoice=read+write"), or

@@ -45,6 +45,8 @@ export const pages: Record<string, RouteObject[]> = {
     { path: "e/:entity", lazy: () => import("@/app/ListView").then((m) => ({ Component: m.ListView })) },
     { path: "e/:entity/:id", lazy: () => import("@/app/FormView").then((m) => ({ Component: m.FormView })) },
     { path: "approvals", lazy: () => import("@/app/Approvals").then((m) => ({ Component: m.ApprovalsPage })) },
+    { path: "shared", lazy: () => import("@/app/SharedWithMe").then((m) => ({ Component: m.SharedWithMePage })) },
+    { path: "reporting-lines", lazy: () => import("@/app/ReportingLines").then((m) => ({ Component: m.ReportingLinesPage })) },
     { path: "agent-requests/:id", lazy: () => import("@/app/AgentRequest").then((m) => ({ Component: m.AgentRequestPage })) },
     { path: "open/AgentRequest/:id", lazy: () => import("@/app/AgentRequest").then((m) => ({ Component: m.OpenAgentRequest })) },
     { path: "r/:name", lazy: () => import("@/app/ReportView").then((m) => ({ Component: m.ReportView })) },

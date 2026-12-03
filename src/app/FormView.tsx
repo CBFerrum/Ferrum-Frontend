@@ -41,6 +41,8 @@ import { ActionDialog } from "./ActionDialog";
 import { ApprovalPanel, useApproval } from "./ApprovalPanel";
 import { RecordLinks } from "./RecordLinks";
 import { RecordMessages } from "./MessageLog";
+import { AsOfPicker, AsOfView } from "./AsOf";
+import { SharePanel } from "./Share";
 import { EmailDocDialog } from "./EmailDoc";
 import { formatLabel, pdfFileName, type Choices, type PrintChoice } from "../lib/printLayout";
 import { preloadRichTextEditor } from "../ui/richtext";
@@ -110,12 +112,16 @@ export function actionToast(label: string, res: unknown): string {
 
 export function FormView() {
   const { entity = "", id = "" } = useParams();
+  const [sp] = useSearchParams();
   const meta = useEntityMeta(entity);
   const me = useMe();
   if (!entity) return <MissingEntity page="FormView" />;
   if (notInstalled(meta.error)) return <NotInstalled entity={entity} />;
   if (meta.error || me.error) return <ErrorState error={meta.error ?? me.error} onRetry={() => (meta.error ? meta.refetch() : me.refetch())} />;
   if (!meta.data || !me.data) return <PageLoading />;
+  // S9-4: `?as_of=` reads the record as it was, read-only.
+  const asOf = sp.get("as_of");
+  if (asOf && id !== "new") return <AsOfView meta={meta.data} id={id} at={asOf} />;
   return <DocLoader key={`${entity}/${id}`} meta={meta.data} me={me.data} id={id} />;
 }
 
@@ -1162,6 +1168,7 @@ function DocForm({ meta, me, initial, reload }: { meta: EntityMeta; me: Me; init
         details(active)
       )}
       {!isNew && <RecordMessages entity={E} id={String(id)} mayWrite={allowed("write")} />}
+      {!isNew && meta.shareable && <SharePanel entity={E} id={String(id)} />}
     </div>
   );
 }
@@ -1214,6 +1221,7 @@ function AuditPanel({ meta, id }: { meta: EntityMeta; id: string }) {
   const { events, chain_valid, broken_at } = q.data;
   return (
     <div className="stack">
+      {meta.history && <AsOfPicker entity={meta.name} id={id} />}
       {chain_valid ? (
         <Alert tone="success">
           {placed(tr("{p1} {length} event{p2}, none altered."), { p1: <strong>{tr("Audit chain verified.")}</strong>, length: events.length, p2: events.length === 1 ? "" : "s" })}

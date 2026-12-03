@@ -184,6 +184,9 @@ export interface LinkedFrom {
 }
 
 export interface EntityMeta {
+  /** S9: records of it may be shared one by one; its history keeps what it was (read "as of" a date). */
+  shareable?: boolean;
+  history?: boolean;
   name: string;
   label: string;
   label_plural: string;

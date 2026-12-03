@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conditionValues, effectLine, exportGone, GROUPS, size, TABS } from "./Admin";
+import { conditionValues, effectLine, exportGone, GROUPS, size, TABS, withBelow } from "./Admin";
 
 describe("permission conditions", () => {
   it("types the values typed for a field", () => {
@@ -54,5 +54,16 @@ describe("an operation's effects", () => {
   it("name the app whose call it was, and nothing more when it was nobody's", () => {
     expect(effectLine({ capability: "commerce.sales_invoice.request_payment", status: "completed", caller: "bookings" })).toBe("Effect commerce.sales_invoice.request_payment: completed, by bookings");
     expect(effectLine({ capability: "commerce.sales_invoice.request_payment", status: "completed", caller: null })).toBe("Effect commerce.sales_invoice.request_payment: completed");
+  });
+});
+
+describe("an own-record rule below the person (S9-4)", () => {
+  const rule = { can_read: true, can_write: true, can_export: false, below: ["read", "write"] as ("read" | "write" | "export")[] };
+  it("unticks below read and sends the same rule without it", () => {
+    expect(withBelow(rule, "read", false)).toEqual({ ...rule, below: ["write"] });
+  });
+  it("never reaches below with a verb not ticked above", () => {
+    expect(withBelow(rule, "export", true).below).toEqual(["read", "write"]);
+    expect(withBelow({ ...rule, can_write: false }, "read", true).below).toEqual(["read"]);
   });
 });
