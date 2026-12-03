@@ -12,7 +12,7 @@ it("lists records shared with me and opens one", async () => {
   );
   const row = document.querySelector("tbody tr")?.textContent ?? "";
   expect(row).toContain("Acme renewal");
-  expect(row).toContain("Dec");
+  expect(row).toContain("Dec 1, 2026");
   expect(row).toContain("Can view");
   await click(document.querySelector("a[href='/e/Deal/d1']") as HTMLAnchorElement);
   expect(router.state.location.pathname).toBe("/e/Deal/d1");

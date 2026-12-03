@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { t as tr, isolate } from "@ferrum/client";
 import { api } from "../lib/api";
 import { useEntityPlural } from "../lib/meta";
-import { formatDate } from "../lib/format";
+import { formatDateTime } from "../lib/format";
 import { EmptyState, ErrorState } from "../ui/kit";
 import { ListSkeleton } from "../ui/patterns";
 
@@ -46,7 +46,7 @@ export function SharedWithMePage() {
                   <td><Link to={`/e/${encodeURIComponent(r.entity)}/${encodeURIComponent(r.id)}`}>{isolate(r.title || r.id)}</Link></td>
                   <td>{isolate(plural(r.entity))}</td>
                   <td>{r.access === "write" ? tr("Can view and change") : tr("Can view")}</td>
-                  <td>{r.shared_at ? formatDate(r.shared_at) : "—"}</td>
+                  <td>{r.shared_at ? formatDateTime(r.shared_at) : "—"}</td>
                 </tr>
               ))}
             </tbody>

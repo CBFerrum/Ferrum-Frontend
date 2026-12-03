@@ -194,7 +194,7 @@ function OfflineBanner() {
   );
 }
 
-function Sidebar() {
+export function Sidebar() {
   const meta = useMetaIndex().data;
   const reports = useReports().data?.reports;
   const me = useMe().data;
@@ -225,6 +225,11 @@ function Sidebar() {
       <NavLink to="/" end className="nav-link">
         <NavIcon to="/" />
         <span className="nav-label">{tr("Home")}</span>
+      </NavLink>
+      {/* S9-4: records other people shared with this person, whatever app they belong to. */}
+      <NavLink to="/shared" className="nav-link">
+        <NavIcon icon="share-2" />
+        <span className="nav-label">{tr("Shared with me")}</span>
       </NavLink>
       {/* Other apps are in the platform's bar's launcher. */}
       {groups.map((g) => (

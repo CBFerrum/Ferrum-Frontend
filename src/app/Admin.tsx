@@ -12,7 +12,7 @@ import { lazy, Suspense, useRef, useState, type FormEvent, type KeyboardEvent, t
 import { Ellipsis } from "lucide-react";
 import { Button as UiButton } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { api, ApiError, download as downloadFile, errorMessage, saveBlob, type FieldError } from "../lib/api";
 import { formatDate, formatDateTime, fromZonedInput, relativeTime, toZonedInput } from "../lib/format";
 import { LANGUAGES } from "../lib/i18n";
@@ -782,6 +782,8 @@ interface WorkspaceSettings {
   record_reads_declared?: Record<string, "open" | "all"> | null;
   /** What devices may keep for people to work offline, and for how many hours (docs/offline.md). */
   offline?: { allowed?: boolean; hours?: number };
+  /** S9: the roles whose holders change reporting lines besides administrators. */
+  reporting_lines?: { keepers?: string[] } | null;
 }
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleString("en", { month: "long" })); // ui-lint-allow browser-zone: month names, not moments
@@ -790,7 +792,7 @@ function Workspace() {
   const q = useQuery({ queryKey: ["admin", "settings"], queryFn: ({ signal }) => api.get<WorkspaceSettings>("/api/admin/settings", undefined, signal) });
   return (
     <div className="stack">
-      <Loaded q={q}>{(s) => <><WorkspaceForm key={`${s.timezone}|${s.language}|${s.fiscal_year_start_month}|${s.require_two_factor}|${s.require_sso}|${JSON.stringify(s.offline)}`} initial={s} /><AccessSettings key={JSON.stringify([s.staff_networks, s.idle_minutes, s.break_glass, s.new_device_notice, s.step_up, s.record_reads, s.record_reads_declared])} initial={s} /></>}</Loaded>
+      <Loaded q={q}>{(s) => <><WorkspaceForm key={`${s.timezone}|${s.language}|${s.fiscal_year_start_month}|${s.require_two_factor}|${s.require_sso}|${JSON.stringify(s.offline)}|${JSON.stringify(s.reporting_lines)}`} initial={s} /><AccessSettings key={JSON.stringify([s.staff_networks, s.idle_minutes, s.break_glass, s.new_device_notice, s.step_up, s.record_reads, s.record_reads_declared])} initial={s} /></>}</Loaded>
       <PlanAndUsage />
       <WorkspaceExport />
       <CloseWorkspace />
@@ -1014,11 +1016,13 @@ function CloseWorkspace() {
   );
 }
 
-function WorkspaceForm({ initial }: { initial: WorkspaceSettings }) {
+export function WorkspaceForm({ initial }: { initial: WorkspaceSettings }) {
   const qc = useQueryClient();
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [busy, setBusy] = useState(false);
+  const roles = useRoles();
+  const keepers = form.reporting_lines?.keepers ?? [];
   // The browser's list may lack the saved zone (an alias such as Asia/Kolkata), so it is always offered.
   const zones = [...new Set([initial.timezone, ...canonicalZones(["UTC", ...Intl.supportedValuesOf("timeZone")])])].sort();
   const fyChanged = form.fiscal_year_start_month !== initial.fiscal_year_start_month;
@@ -1038,7 +1042,7 @@ function WorkspaceForm({ initial }: { initial: WorkspaceSettings }) {
     try {
       // Only this form's own settings: the others (access, messages) are saved by their own forms, and a stale copy here must not undo them.
       const { timezone, language, fiscal_year_start_month, require_two_factor, require_sso, offline } = form;
-      await api.put("/api/admin/settings", { timezone, language, fiscal_year_start_month, require_two_factor, require_sso, offline });
+      await api.put("/api/admin/settings", { timezone, language, fiscal_year_start_month, require_two_factor, require_sso, offline, reporting_lines: keepers.length ? { keepers } : null });
       toast(tr("Workspace settings saved"));
       // `me` carries the zone that today's date follows (lib/format todayIso).
       await Promise.all(["admin", "me"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
@@ -1140,12 +1144,23 @@ function WorkspaceForm({ initial }: { initial: WorkspaceSettings }) {
           {tr("hours")}
         </label>
       </FieldWrap>
+      <FieldWrap
+        label={tr("Who changes reporting lines")}
+        htmlFor="ws-keepers"
+        error={fieldError("reporting_lines")}
+        hint={tr("Administrators always can. People holding these roles can too, in person, from the reporting lines page.")}
+      >
+        <div id="ws-keepers">
+          <RoleChecks roles={(roles.data?.roles ?? []).filter((r) => !r.portal).map((r) => r.name)} value={keepers} onChange={(v) => setForm({ ...form, reporting_lines: v.length ? { keepers: v } : null })} />
+        </div>
+      </FieldWrap>
       <div className="row" style={{ justifyContent: "flex-end" }}>
         <Button
           type="submit"
           variant="primary"
           loading={busy}
           disabled={
+            JSON.stringify(keepers) === JSON.stringify(initial.reporting_lines?.keepers ?? []) &&
             !fyChanged &&
             form.timezone === initial.timezone &&
             form.language === initial.language &&
@@ -1215,6 +1230,9 @@ interface User {
   role_until?: Record<string, string>;
   /** member, portal (customers, suppliers: the portal's pages only), guest or service. */
   kind?: string;
+  /** S9: whom they report to (a person's id) and who keeps it: `admin`, or the package whose records say so (`hr`). */
+  manager?: string | null;
+  manager_source?: string | null;
 }
 interface Permission {
   entity: string;
@@ -1293,7 +1311,20 @@ function RoleChecks({ roles, value, onChange }: { roles: string[]; value: string
   );
 }
 
-function Users() {
+/** Whom a person reports to. A line the declaring app's records keep is read-only here ("Kept by HR's records"): it changes there. */
+export function ReportsTo({ user, people }: { user: Pick<User, "manager" | "manager_source">; people: Pick<User, "id" | "full_name" | "email">[] }) {
+  if (!user.manager) return <span className="faint">{tr("nobody")}</span>;
+  const m = people.find((p) => p.id === user.manager);
+  const kept = user.manager_source && user.manager_source !== "admin" ? user.manager_source : null;
+  return (
+    <div>
+      <div>{isolate(m ? m.full_name || m.email : "—")}</div>
+      {kept && <div className="faint">{tr("Kept by {app}'s records", { app: kept })}</div>}
+    </div>
+  );
+}
+
+export function Users() {
   const users = useUsers();
   const roles = useRoles();
   const me = useMe().data;
@@ -1354,6 +1385,9 @@ function Users() {
           {tr("New user")}
         </Button>
       </div>
+      <p className="muted card-pad">
+        <Link to="/reporting-lines">{tr("Change reporting lines")}</Link>
+      </p>
       <Loaded q={users}>
         {(data) => (
           <ScrollRegion label={tr("Users")}>
@@ -1362,6 +1396,7 @@ function Users() {
                 <tr>
                   <th scope="col">{tr("User")}</th>
                   <th scope="col">{tr("Roles")}</th>
+                  <th scope="col">{tr("Reports to")}</th>
                   <th scope="col">{tr("Status")}</th>
                   <th scope="col">{tr("Last sign-in")}</th>
                   <th scope="col">
@@ -1392,6 +1427,9 @@ function Users() {
                           <span className="faint">{tr("none")}</span>
                         )}
                       </div>
+                    </td>
+                    <td data-label={tr("Reports to")}>
+                      <ReportsTo user={u} people={data.users} />
                     </td>
                     <td data-label={tr("Status")}>
                       <div className="chips">
@@ -2148,7 +2186,7 @@ function RoleConflicts({ roles }: { roles: string[] }) {
   );
 }
 
-interface Explanation {
+export interface Explanation {
   allowed: boolean;
   reason: string;
   roles?: string[];
@@ -2156,11 +2194,23 @@ interface Explanation {
   /** The fields their scopes limit the records by (`id` for the scoped entity itself). */
   scoped_by?: string[];
   simulated?: boolean;
+  /** For a record asked about: whether a rule reached it, and the path (`patient.email`) a rule reached it through. */
+  record?: { id: string; reached: boolean; via?: string | null } | null;
+}
+
+/** What the server says of the one record asked about: reached or not by a rule, and the path a rule reached it through. */
+export function ExplainRecord({ record }: { record: NonNullable<Explanation["record"]> }) {
+  return (
+    <p className="muted">
+      {record.reached ? tr("This record is reached by their rules.") : tr("This record is not reached by their rules.")}
+      {record.via && <> {tr("Through {path}.", { path: record.via })}</>}
+    </p>
+  );
 }
 
 /** Why someone may or may not do something, as the server decides it, or what other roles would
  * let them do without changing anything. */
-function ExplainAccess({ roles, entities }: { roles: string[]; entities: { name: string; label: string }[] }) {
+export function ExplainAccess({ roles, entities }: { roles: string[]; entities: { name: string; label: string }[] }) {
   const users = useUsers();
   const [user, setUser] = useState("");
   const [action, setAction] = useState("read");
@@ -2242,6 +2292,7 @@ function ExplainAccess({ roles, entities }: { roles: string[]; entities: { name:
             <Badge tone={answer.is.allowed ? "green" : "red"}>{answer.is.allowed ? tr("allowed") : tr("not allowed")}</Badge> {answer.is.simulated && <Badge tone="amber">{tr("as if")}</Badge>}{isolate(" ")}
             {answer.is.reason.charAt(0).toUpperCase() + answer.is.reason.slice(1)}.
           </div>
+          {answer.is.record && <ExplainRecord record={answer.is.record} />}
           {answer.is.roles && <p className="muted">{tr("Roles:")} {answer.is.roles.length ? answer.is.roles.join(", ") : tr("none")}</p>}
           {!!answer.is.rules?.length && (
             <ul className="muted" style={{ margin: 0 }}>
