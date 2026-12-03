@@ -3,6 +3,7 @@
 
 import { QuarantinedFiles } from "./QuarantinedFiles";
 import { AgentConsole } from "./Agents";
+import { ApiAccess } from "./ApiAccess";
 import { useAgentsOpen } from "../lib/agents";
 import { NavIcon } from "../../packages/kit/src/NavIcon";
 import { placed } from "../lib/placed";
@@ -66,6 +67,7 @@ export const TABS = [
   { id: "plugins", get label() { return tr("Plugins"); } },
   { id: "keys", get label() { return tr("API keys"); } },
   { id: "agents", get label() { return tr("Agents"); } },
+  { id: "api", get label() { return tr("API access"); } },
   { id: "sso", get label() { return tr("Single sign-on"); } },
   { id: "secrets", get label() { return tr("Secrets"); } },
   { id: "domains", get label() { return tr("Addresses"); } },
@@ -79,7 +81,7 @@ export const TABS = [
 ];
 
 /** Each section's icon in the side navigation (the kit's menu icon names). */
-const TAB_ICONS: Record<string, string> = { users: "users", roles: "shield-check", packages: "package", connections: "plug", connectors: "refresh-cw", approvals: "circle-check", webhooks: "share-2", automations: "workflow", messaging: "message-square", plugins: "puzzle", keys: "key", agents: "users", sso: "id-card", secrets: "shield", domains: "globe", privacy: "lock", workspace: "building-2", calendars: "calendar", words: "languages", exceptions: "triangle-alert", services: "server", audit: "clipboard-list" };
+const TAB_ICONS: Record<string, string> = { users: "users", roles: "shield-check", packages: "package", connections: "plug", connectors: "refresh-cw", approvals: "circle-check", webhooks: "share-2", automations: "workflow", messaging: "message-square", plugins: "puzzle", keys: "key", agents: "users", api: "code", sso: "id-card", secrets: "shield", domains: "globe", privacy: "lock", workspace: "building-2", calendars: "calendar", words: "languages", exceptions: "triangle-alert", services: "server", audit: "clipboard-list" };
 
 /** The row's overflow menu: the first actions stay visible, the rest are here, destructive last and separated. Portaled: the table's scroll frame would clip an inline menu on the last rows. */
 function RowMenu({ label, children }: { label: string; children: ReactNode }) {
@@ -98,7 +100,7 @@ function RowMenu({ label, children }: { label: string; children: ReactNode }) {
 /** The sections, grouped for the side navigation. Ids are the `?tab=` values and the tab/panel ids: they do not change. */
 export const GROUPS: { id: string; label: () => string; ids: string[] }[] = [
   { id: "access", label: () => tr("People and access"), ids: ["users", "roles", "sso", "keys", "agents", "secrets"] },
-  { id: "apps", label: () => tr("Apps and integrations"), ids: ["packages", "connections", "connectors", "approvals", "webhooks", "automations", "messaging", "plugins"] },
+  { id: "apps", label: () => tr("Apps and integrations"), ids: ["packages", "connections", "connectors", "approvals", "webhooks", "automations", "messaging", "plugins", "api"] },
   { id: "setup", label: () => tr("Setup"), ids: ["workspace", "domains", "calendars", "words"] },
   { id: "data", label: () => tr("Data and review"), ids: ["privacy", "exceptions", "services", "audit"] },
 ];
@@ -192,6 +194,7 @@ export function AdminPage() {
         {tab === "plugins" && <Plugins />}
         {tab === "keys" && <ApiKeys />}
         {tab === "agents" && <AgentConsole />}
+        {tab === "api" && <ApiAccess />}
         {tab === "sso" && <SingleSignOn />}
         {tab === "domains" && (
           <Suspense fallback={<ListSkeleton rows={4} />}>

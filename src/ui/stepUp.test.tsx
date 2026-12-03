@@ -547,3 +547,11 @@ describe("the ways to confirm it is you", () => {
     expect([log, controls()]).toEqual([["GET /api/auth/step-up/ways"], ["password field"]]);
   });
 });
+
+// FE-API-1 (R24): a step-up bound to one change names it in the dialog.
+import { renderToStaticMarkup as renderChange } from "react-dom/server";
+import { ConfirmItsYou as ConfirmChange } from "./kit";
+it("names the change a step-up confirms", () => {
+  const html = renderChange(<ConfirmChange open onClose={() => {}} onDone={() => {}} refusal={{ error: "step_up", change: "open Commerce to customer apps", ways: ["password"] }} />);
+  expect(html).toContain("To open Commerce to customer apps, confirm it is you.");
+});

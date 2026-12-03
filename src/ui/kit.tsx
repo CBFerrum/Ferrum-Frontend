@@ -842,8 +842,10 @@ export function ConfirmItsYou({ open, onClose, onDone, message, refusal }: { ope
   const listed = answer && Array.isArray(answer.ways) ? (answer.ways as unknown[]) : [];
   const server = typeof answer?.message === "string" && answer.message.trim() ? isolate(answer.message) : null;
   // None to offer: why, in the server's words, unless what it lists is a passkey (here or at the accounts host) this browser cannot use.
+  // FE-API-1 (R24): a step-up bound to one change names it (`change` in the 403), so the person confirms that change, not a window.
+  const change = given && typeof (given as { change?: unknown }).change === "string" ? ((given as { change: string }).change) : null;
   const why =
-    choices?.length !== 0 ? (message ?? t("To continue, confirm it is you."))
+    choices?.length !== 0 ? (change ? t("To {change}, confirm it is you.", { change }) : (message ?? t("To continue, confirm it is you.")))
     : listed.some((w) => shownAs((w as { way?: unknown } | null)?.way) === "passkey") ? t("This browser cannot use a passkey, your only way to confirm it is you here. Use another browser, or ask an administrator.")
     : (server ?? t("You have no way to confirm it is you here. Ask an administrator to set one up for you."));
 
