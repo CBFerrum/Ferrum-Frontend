@@ -20,9 +20,141 @@ export function Messaging() {
   return (
     <div className="stack">
       <Channels />
+      <OfferedChannels />
+      <MessageCosts />
       <MessageSettings />
       <OptOuts />
     </div>
+  );
+}
+
+// ── channels apps offer (S2-P2), and what messages cost (S2-P4) ──
+
+/** A channel a package offers (`message_channels:`): taken, it is installed turned off and without secrets. */
+export interface OfferedChannel {
+  package: string;
+  kind: "text" | "chat";
+  name: string;
+  label: string;
+  description?: string | null;
+}
+
+export function OfferedChannels() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["admin", "messages", "offered"], queryFn: ({ signal }) => api.get<{ channels: OfferedChannel[] }>("/api/admin/messages/channels/offered", undefined, signal) });
+  const take = async (c: OfferedChannel) => {
+    try {
+      await api.post(`/api/admin/messages/channels/offered/${encodeURIComponent(c.package)}/${encodeURIComponent(c.name)}`, {});
+      toast(tr("Taken: {label} is installed turned off. Add its secrets and turn it on.", { label: c.label }));
+      void qc.invalidateQueries({ queryKey: ["admin", "messages"] });
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    }
+  };
+  if (q.data && !q.data.channels.length) return null;
+  return (
+    <section className="card" aria-labelledby="ms-offered">
+      <div className="card-head">
+        <h2 id="ms-offered">{tr("Offered by your apps")}</h2>
+      </div>
+      {q.isLoading ? (
+        <PageLoading />
+      ) : q.error || !q.data ? (
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">{tr("Name")}</th>
+                <th scope="col">{tr("Kind")}</th>
+                <th scope="col">{tr("From")}</th>
+                <th scope="col"><span className="sr-only">{tr("Actions")}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {q.data.channels.map((c) => (
+                <tr key={`${c.package}/${c.name}`}>
+                  <td>
+                    {isolate(c.label)}
+                    {c.description && <div className="faint">{isolate(c.description)}</div>}
+                  </td>
+                  <td>{KINDS()[c.kind] ?? isolate(c.kind)}</td>
+                  <td className="mono">{isolate(c.package)}</td>
+                  <td className="nowrap">
+                    <Button size="sm" aria-label={tr("Take {label}", { label: c.label })} onClick={() => void take(c)}>{tr("Take")}</Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** One line of `GET /api/admin/messages/costs`: sends by channel (and currency and source) and their cost. */
+export interface CostRow {
+  channel: string;
+  currency?: string | null;
+  source?: string | null;
+  sent: number;
+  delivered: number;
+  failed: number;
+  /** Exact decimal text. */
+  cost?: string | null;
+}
+
+/** The first and last day of the month that holds `now`, as dates. */
+export function monthOf(now = new Date()): { from: string; to: string } {
+  const d = (y: number, m: number, day: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  return { from: d(y, m, 1), to: d(y, m, new Date(y, m + 1, 0).getDate()) };
+}
+
+export function MessageCosts() {
+  const month = monthOf();
+  const q = useQuery({ queryKey: ["admin", "messages", "costs", month], queryFn: ({ signal }) => api.get<{ costs: CostRow[] }>("/api/admin/messages/costs", month, signal) });
+  return (
+    <section className="card" aria-labelledby="ms-costs">
+      <div className="card-head">
+        <h2 id="ms-costs">{tr("Costs this month")}</h2>
+      </div>
+      {q.isLoading ? (
+        <PageLoading />
+      ) : q.error || !q.data ? (
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      ) : !q.data.costs.length ? (
+        <div className="card-body"><p className="muted">{tr("Nothing was sent this month.")}</p></div>
+      ) : (
+        <div className="table-wrap">
+          <table className="table" aria-label={tr("Costs this month by channel")}>
+            <thead>
+              <tr>
+                <th scope="col">{tr("Channel")}</th>
+                <th scope="col" className="num">{tr("Sent")}</th>
+                <th scope="col" className="num">{tr("Delivered")}</th>
+                <th scope="col" className="num">{tr("Failed")}</th>
+                <th scope="col" className="num">{tr("Cost")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {q.data.costs.map((c, i) => (
+                <tr key={i}>
+                  <td>{isolate(c.channel)}{c.source && <div className="faint">{isolate(c.source)}</div>}</td>
+                  <td className="num">{c.sent}</td>
+                  <td className="num">{c.delivered}</td>
+                  <td className="num">{c.failed}</td>
+                  <td className="num">{c.cost != null ? isolate(`${c.cost} ${c.currency ?? ""}`.trim()) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 

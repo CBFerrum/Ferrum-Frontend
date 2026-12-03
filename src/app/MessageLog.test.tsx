@@ -22,7 +22,8 @@ describe("the record's messages", () => {
   it("is collapsed when nothing was sent", async () => {
     const html = page([]);
     expect(html).not.toContain("<details class=\"card\" open");
-    expect(text(html)).toContain("Nothing has been sent about this record.");
+    // The final packet (S2-P4) words the empty panel "No messages on this record yet."
+    expect(text(html)).toContain("No messages on this record yet.");
     expect(await violations(html)).toEqual([]);
   });
   it("is open with when, to whom, channel and template, state and reason", async () => {

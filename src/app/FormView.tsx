@@ -1161,7 +1161,7 @@ function DocForm({ meta, me, initial, reload }: { meta: EntityMeta; me: Me; init
       ) : (
         details(active)
       )}
-      {!isNew && <RecordMessages entity={E} id={String(id)} />}
+      {!isNew && <RecordMessages entity={E} id={String(id)} mayWrite={allowed("write")} />}
     </div>
   );
 }
