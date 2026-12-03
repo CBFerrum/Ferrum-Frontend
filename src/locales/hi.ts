@@ -5818,6 +5818,23 @@ const words: Record<string, string> = {
   "{row}, {column}: {value}": "{row}, {column}: {value}",
   "Shaded from the lowest value to the highest": "सबसे कम मान से सबसे अधिक तक छायांकित",
   "Larger type": "बड़ा अक्षर",
+  "Delete {name}? This cannot be undone.": "{name} हटाएँ? इसे पूर्ववत नहीं किया जा सकता।",
+  "Files held back as malware": "मैलवेयर के कारण रोकी गई फ़ाइलें",
+  "The scanner found malware in these files, so nobody can open them. Release one only when you are sure it is safe.": "स्कैनर को इन फ़ाइलों में मैलवेयर मिला, इसलिए कोई इन्हें नहीं खोल सकता। किसी फ़ाइल को तभी छोड़ें जब आपको यकीन हो कि वह सुरक्षित है।",
+  "Could not load the files held back": "रोकी गई फ़ाइलें लोड नहीं हो सकीं",
+  "No file is held back.": "कोई फ़ाइल रोकी नहीं गई है।",
+  "File": "फ़ाइल",
+  "Found": "क्या मिला",
+  "Uploaded by": "अपलोड किया",
+  "Scan again and release": "फिर से स्कैन करें और छोड़ें",
+  "{name} released": "{name} छोड़ी गई",
+  "{name} still holds malware and stays held back.": "{name} में अब भी मैलवेयर है और यह रोकी रहेगी।",
+  "Release {name}?": "{name} छोड़ें?",
+  "It is scanned again first, and stays held back if malware is still found.": "पहले इसे फिर से स्कैन किया जाता है, और मैलवेयर मिलने पर यह रोकी रहती है।",
+  "Why it is safe": "यह सुरक्षित क्यों है",
+  "Say why": "कारण बताएँ",
+  "An app password opens: {what}": "ऐप पासवर्ड यह खोलता है: {what}",
+  "Calendar, contacts and files apps (CalDAV, CardDAV, WebDAV)": "कैलेंडर, संपर्क और फ़ाइल ऐप (CalDAV, CardDAV, WebDAV)",
 };
 
 export default words;

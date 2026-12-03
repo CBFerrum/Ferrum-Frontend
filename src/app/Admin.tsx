@@ -1,6 +1,7 @@
 // Administration: users, roles & permissions, packages, webhooks, automations, plugins, API keys, single sign-on, secrets, addresses, personal data, workspace settings,
 // and what needs a person: events, webhook deliveries and jobs that gave up.
 
+import { QuarantinedFiles } from "./QuarantinedFiles";
 import { NavIcon } from "../../packages/kit/src/NavIcon";
 import { placed } from "../lib/placed";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -196,7 +197,12 @@ export function AdminPage() {
           </Suspense>
         )}
         {tab === "privacy" && <PersonalData />}
-        {tab === "workspace" && <Workspace />}
+        {tab === "workspace" && (
+          <>
+            <Workspace />
+            <QuarantinedFiles />
+          </>
+        )}
         {tab === "calendars" && (
           <Suspense fallback={<ListSkeleton rows={4} />}>
             <Calendars />
@@ -3566,6 +3572,7 @@ export function ApiKeys({ scope }: { scope?: "dav" }) {
   return (
     <section className="card">
       <form className="field-row" onSubmit={create} aria-label={app ? tr("Create an app password") : tr("Create an API key")}>
+        {app && <p className="muted">{tr("An app password opens: {what}", { what: tr("Calendar, contacts and files apps (CalDAV, CardDAV, WebDAV)") })}</p>}
         <FieldWrap label={app ? tr("App or device") : tr("Key name")} htmlFor="key-name">
           <input
             id="key-name"

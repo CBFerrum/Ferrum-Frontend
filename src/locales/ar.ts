@@ -5817,6 +5817,23 @@ const words: Record<string, string> = {
   "{row}, {column}: {value}": "{row}، {column}: {value}",
   "Shaded from the lowest value to the highest": "مظلّلة من أدنى قيمة إلى أعلاها",
   "Larger type": "خط أكبر",
+  "Delete {name}? This cannot be undone.": "حذف {name}؟ لا يمكن التراجع عن ذلك.",
+  "Files held back as malware": "ملفات محجوزة لاحتوائها على برمجيات خبيثة",
+  "The scanner found malware in these files, so nobody can open them. Release one only when you are sure it is safe.": "وجد الفاحص برمجيات خبيثة في هذه الملفات، لذا لا يمكن لأحد فتحها. لا تُفرج عن ملف إلا إذا تأكدت أنه آمن.",
+  "Could not load the files held back": "تعذّر تحميل الملفات المحجوزة",
+  "No file is held back.": "لا يوجد ملف محجوز.",
+  "File": "ملف",
+  "Found": "ما وُجد",
+  "Uploaded by": "رفعه",
+  "Scan again and release": "افحص مجددًا وأفرج",
+  "{name} released": "أُفرج عن {name}",
+  "{name} still holds malware and stays held back.": "لا يزال {name} يحتوي على برمجيات خبيثة ويبقى محجوزًا.",
+  "Release {name}?": "الإفراج عن {name}؟",
+  "It is scanned again first, and stays held back if malware is still found.": "يُفحص مجددًا أولًا، ويبقى محجوزًا إن وُجدت برمجيات خبيثة.",
+  "Why it is safe": "لماذا هو آمن",
+  "Say why": "اذكر السبب",
+  "An app password opens: {what}": "كلمة مرور التطبيق تفتح: {what}",
+  "Calendar, contacts and files apps (CalDAV, CardDAV, WebDAV)": "تطبيقات التقويم وجهات الاتصال والملفات (CalDAV وCardDAV وWebDAV)",
 };
 
 export default words;
