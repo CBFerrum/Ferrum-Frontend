@@ -43,9 +43,9 @@ export async function mountPage(path: string, pattern: string, Page: ComponentTy
   return { calls, router };
 }
 export const button = (text: string) => [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
-export const click = async (b: HTMLElement | undefined) => {
+export const click = async (b: Element | undefined) => {
   if (!b) throw new Error("no such button");
-  await act(async () => b.click());
+  await act(async () => (b as HTMLElement).click());
   await flush();
 };
 export async function typeInto(el: HTMLInputElement | HTMLTextAreaElement, v: string) {
