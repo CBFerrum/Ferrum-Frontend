@@ -14,6 +14,7 @@ import { MessageCosts, monthOf, OfferedChannels } from "./Messaging";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const roots: Root[] = [];
 afterEach(() => {
+  act(() => document.querySelectorAll<HTMLElement>("button[aria-label='Dismiss notification']").forEach((b) => b.click()));
   act(() => roots.splice(0).forEach((r) => r.unmount()));
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
@@ -83,7 +84,10 @@ describe("messaging, both ways", () => {
     });
     await type(document.querySelector("form[aria-label='Reply'] textarea") as HTMLTextAreaElement, "See you at nine");
     await click(button("Send reply"));
-    await click(button("Send reply"));
+    // the client retries a lost connection itself, after 500 ms, with the same key
+    await act(async () => void (await new Promise((r) => setTimeout(r, 700))));
+    await flush();
+    expect(attempts).toBe(2);
     const posts = calls.filter((c) => c.method === "POST");
     expect(posts).toHaveLength(2);
     expect(posts[0].url).toBe("/api/app/studio/catalog/ferrum.message/invoke");
@@ -95,7 +99,12 @@ describe("messaging, both ways", () => {
   it("says when the hour's messages are used up", async () => {
     await mount(<RecordMessages entity="Booking" id="b1" mayWrite />, (c) => (c.method === "GET" ? json(200, { sends: [received] }) : json(429, { error: "too_many", message: "slow down" })));
     await type(document.querySelector("form[aria-label='Reply'] textarea") as HTMLTextAreaElement, "Hello");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     await click(button("Send reply"));
+    // the client retries a 429 four times (500 ms doubling) before it gives up
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10000)));
+    await flush();
+    vi.useRealTimers();
     expect(document.body.textContent).toContain("You have sent as many messages as an hour allows. Try again later.");
   });
 

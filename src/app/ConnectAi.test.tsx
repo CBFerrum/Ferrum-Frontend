@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // AG-11: "Connect an AI assistant" says the assistant acts as an agent the person sets up, not with all their rights.
 import { renderToString } from "react-dom/server";
 import { expect, it } from "vitest";

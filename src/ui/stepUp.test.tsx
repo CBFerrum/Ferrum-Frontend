@@ -552,6 +552,6 @@ describe("the ways to confirm it is you", () => {
 import { renderToStaticMarkup as renderChange } from "react-dom/server";
 import { ConfirmItsYou as ConfirmChange } from "./kit";
 it("names the change a step-up confirms", () => {
-  const html = renderChange(<ConfirmChange open onClose={() => {}} onDone={() => {}} refusal={{ error: "step_up", change: "open Commerce to customer apps", ways: ["password"] }} />);
+  const html = renderChange(<ConfirmChange open onClose={() => {}} onDone={() => {}} refusal={{ error: "step_up", change: "open Commerce to customer apps", ways: [{ way: "password", code: false }] }} />);
   expect(html).toContain("To open Commerce to customer apps, confirm it is you.");
 });

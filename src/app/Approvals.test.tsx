@@ -120,7 +120,7 @@ describe("agents' requests (AG-11)", () => {
     const html = withAgents(true);
     expect(html).toContain("Agents&#x27; requests");
     expect(html).toContain("Submit a Sales Invoice");
-    expect(html).toContain('href="/agent-requests/q1"');
+    expect(html).toContain('href="/e/agent-requests/q1"');
   });
   it("is hidden while agents are not open", () => {
     expect(withAgents(false)).not.toContain("Agents&#x27; requests");

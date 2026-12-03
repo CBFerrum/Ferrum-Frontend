@@ -10,6 +10,8 @@ import { ConfirmHost, Toaster } from "../ui/kit";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 export const roots: Root[] = [];
 export function cleanup() {
+  // the toast list is a module store: dismiss what a test left, or the next test reads it
+  act(() => document.querySelectorAll<HTMLElement>("button[aria-label='Dismiss notification']").forEach((b) => b.click()));
   act(() => roots.splice(0).forEach((r) => r.unmount()));
   document.body.innerHTML = "";
   vi.unstubAllGlobals();

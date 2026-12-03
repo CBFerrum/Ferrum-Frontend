@@ -16,6 +16,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 });
 afterEach(() => {
+  act(() => document.querySelectorAll<HTMLElement>("button[aria-label='Dismiss notification']").forEach((b) => b.click()));
   act(() => roots.splice(0).forEach((r) => r.unmount()));
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
@@ -67,7 +68,7 @@ it("quarantined_files_lists_releases_and_deletes", async () => {
   await type(document.getElementById("release-reason") as HTMLTextAreaElement, "A known test file");
   await click([...document.querySelectorAll("dialog button")].find((b) => b.textContent === "Scan again and release") as HTMLButtonElement);
   expect(calls.find((c) => c.url.endsWith("/release"))).toEqual({ method: "POST", url: "/api/admin/files/f1/release", body: { reason: "A known test file" } });
-  expect(document.body.textContent).not.toContain("invoice.pdf");
+  expect(document.querySelector("tbody")?.textContent).not.toContain("invoice.pdf");
   // Delete: confirmed, then gone.
   await click(button("Delete"));
   expect(document.body.textContent).toContain("Delete photo.jpg? This cannot be undone.");
