@@ -8,15 +8,18 @@ import { api, ApiError, docPath, errorMessage, newKey } from "../lib/api";
 import { formatDate } from "../lib/format";
 import { Alert, Badge, Button, Dialog, ErrorState, Field, toast } from "../ui/kit";
 import { ListSkeleton } from "../ui/patterns";
+import { useEntityPlural } from "../lib/meta";
 import { usePeople } from "./Collab";
 
+/** A share as the platform lists it (`record_share` without the workspace): people by id (names come from the directory). */
 export interface Share {
   id: string;
-  user?: { id: string; name: string } | null;
-  team?: { entity: string; id: string; title?: string | null } | null;
+  user_id?: string | null;
+  team_entity?: string | null;
+  team_id?: string | null;
   access: "read" | "write";
-  until?: string | null;
-  by?: { id: string; name: string } | null;
+  expires_at?: string | null;
+  created_by?: string;
 }
 
 const ACCESS = () => ({ read: tr("Can view"), write: tr("Can view and change") });
@@ -25,6 +28,15 @@ const key = (entity: string, id: string) => ["shares", entity, id];
 export function SharePanel({ entity, id }: { entity: string; id: string }) {
   const q = useQuery({ queryKey: key(entity, id), queryFn: ({ signal }) => api.get<{ shares: Share[]; can_share: boolean }>(docPath(entity, id, "shares"), undefined, signal), retry: false });
   const qc = useQueryClient();
+  const people = usePeople().data?.users ?? [];
+  const plural = useEntityPlural();
+  const who = (s: Share) => {
+    if (s.user_id) {
+      const p = people.find((x) => x.id === s.user_id);
+      return p ? p.full_name || p.email : "—";
+    }
+    return s.team_entity ? tr("a team of {kind}", { kind: plural(s.team_entity) }) : "—";
+  };
   const [open, setOpen] = useState(false);
   const remove = async (s: Share) => {
     try {
@@ -51,8 +63,8 @@ export function SharePanel({ entity, id }: { entity: string; id: string }) {
         <ul className="stack" aria-label={tr("Shared with")}>
           {q.data.shares.map((s) => (
             <li key={s.id}>
-              {isolate(s.user?.name ?? s.team?.title ?? s.team?.id ?? "—")} <Badge>{ACCESS()[s.access]}</Badge>
-              {s.until && <span className="faint"> {tr("until {date}", { date: formatDate(s.until) })}</span>}
+              {isolate(who(s))} <Badge>{ACCESS()[s.access]}</Badge>
+              {s.expires_at && <span className="faint"> {tr("until {date}", { date: formatDate(s.expires_at) })}</span>}
               {q.data.can_share && (
                 <>
                   {" "}
