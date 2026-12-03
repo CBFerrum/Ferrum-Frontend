@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Hash, Plus } from "lucide-react";
 import { fieldLabel, useEntityMeta, useEntityPlural } from "@/lib/meta";
 import { useQuery } from "@tanstack/react-query";
-import { filterList, isSafeColor, studio, useStudioFields, useStudioList, type CapabilityBlock, type CapabilityView, type CardFormat, type DashboardBlock, type HeadingBlock, type ListBlock, type MarkdownBlock, type ShortcutBlock } from "@/lib/studio";
+import { filterList, isSafeColor, noDataAccess, studio, useStudioFields, useStudioList, type CapabilityBlock, type CapabilityView, type CardFormat, type DashboardBlock, type HeadingBlock, type ListBlock, type MarkdownBlock, type ShortcutBlock } from "@/lib/studio";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
@@ -46,7 +46,8 @@ type Target = "entity" | "dashboard" | "report" | "url";
 const targetOf = (b: ShortcutBlock): Target => (b.dashboard != null ? "dashboard" : b.report != null ? "report" : b.url != null ? "url" : "entity");
 
 /** What would stop the server from accepting the block (checked before closing the dialog). */
-function blockIssues(b: OwnBlock): string[] {
+/** What would stop the server from accepting the block (also the space editor's check of an operation tile). */
+export function problemsOf(b: OwnBlock): string[] {
   switch (b.type) {
     case "heading":
       return b.text.trim() ? [] : [tr("Write the heading")];
@@ -76,7 +77,7 @@ function blockIssues(b: OwnBlock): string[] {
 }
 
 /** The block as the server stores it: blank optional parts left out. */
-function cleanBlock(b: OwnBlock): OwnBlock {
+export function cleanBlock(b: OwnBlock): OwnBlock {
   if (b.type === "shortcut") {
     const t = targetOf(b);
     const filters = filterList(b.filters).filter(([p]) => p);
@@ -124,7 +125,7 @@ function BlockForm({ initial, onSave, onClose }: { initial: OwnBlock; onSave: (b
   const [b, setB] = useState<OwnBlock>(initial);
   const [tried, setTried] = useState(false);
   const id = useId();
-  const issues = blockIssues(b);
+  const issues = problemsOf(b);
   const submit = () => {
     setTried(true);
     if (!issues.length) onSave(cleanBlock(b));
@@ -203,7 +204,7 @@ const VIEWS: { value: CapabilityView; label: () => string }[] = [
 
 /** S8-2 "From an app's operation": a query operation the builder may call, the record it reads (by one unique field),
  *  and how its answer is shown. The server checks the same on save and resolves it as each viewer. */
-function CapabilityForm({ b, onChange, id }: { b: CapabilityBlock; onChange: (b: CapabilityBlock) => void; id: string }) {
+export function CapabilityForm({ b, onChange, id }: { b: CapabilityBlock; onChange: (b: CapabilityBlock) => void; id: string }) {
   const caps = useQuery({ queryKey: ["studio", "capabilities", "query"], queryFn: ({ signal }) => studio.queryCapabilities(signal), staleTime: 60_000 });
   const cap = caps.data?.find((c) => c.id === b.capability);
   const meta = useEntityMeta(cap?.entity ?? undefined);
@@ -218,7 +219,16 @@ function CapabilityForm({ b, onChange, id }: { b: CapabilityBlock; onChange: (b:
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-cap`}>{tr("Operation")}</Label>
         {caps.isError ? (
-          <p className="text-sm text-destructive">{tr("Could not load the operations.")}</p>
+          noDataAccess(caps.error) ? (
+            <p className="text-sm text-muted-foreground">{tr("You do not have access to this operation")}</p>
+          ) : (
+            <div className="flex items-center gap-2 text-sm text-destructive" role="alert">
+              {tr("Could not load the operations.")}
+              <Button type="button" variant="outline" size="sm" onClick={() => void caps.refetch()}>
+                {tr("Try again")}
+              </Button>
+            </div>
+          )
         ) : (
           <Select value={b.capability || undefined} onValueChange={(capability) => onChange({ ...b, capability, record: undefined })} disabled={caps.isPending}>
             <SelectTrigger id={`${id}-cap`} className="h-9 w-full">
@@ -233,7 +243,7 @@ function CapabilityForm({ b, onChange, id }: { b: CapabilityBlock; onChange: (b:
             </SelectContent>
           </Select>
         )}
-        {caps.data && !caps.data.length && <p className="text-xs text-muted-foreground">{tr("No installed app offers an operation that only reads.")}</p>}
+        {caps.data && !caps.data.length && <p className="text-xs text-muted-foreground">{tr("No app here offers a figure to show")}</p>}
       </div>
       {!!cap?.entity && unique.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">

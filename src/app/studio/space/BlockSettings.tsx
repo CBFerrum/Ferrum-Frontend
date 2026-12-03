@@ -39,6 +39,7 @@ import {
   type FilterKind,
   type LinkTarget,
 } from "./model";
+import { CapabilityForm } from "../dashboard/BlockDialog";
 import { t as tr, isolate } from "@ferrum/client";
 
 type Of<T extends BlockType> = Extract<SpaceBlock, { type: T }>;
@@ -85,6 +86,9 @@ export function BlockSettings({ block, ...p }: FormProps<SpaceBlock>) {
       return <HeadingForm block={block} {...p} />;
     case "onboarding":
       return <OnboardingForm block={block} {...p} />;
+    case "capability":
+      // The dashboard's own form: one operation tile for both editors.
+      return <CapabilityForm b={block} id={p.id} onChange={(b) => p.onChange({ ...b, ...(block.width != null ? { width: block.width } : {}) })} />;
   }
 }
 

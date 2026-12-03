@@ -9,25 +9,11 @@ import { formatDate } from "@/lib/format";
 import { useMe } from "@/lib/meta";
 import { chartColor, toChart, toNumber, type ChartModel, type ChartRow, type ChartSummary, type ChartType, type ResultLike } from "@/lib/studio";
 import { addDays, daysBetween, weekStart } from "@/lib/views";
+import { CHART_TYPE_LABEL } from "../dashboard/charts";
 import { ChartView as TableChart } from "../dashboard/ChartView";
 import { useReducedMotion } from "./hooks";
 import { t, isolate } from "@ferrum/client";
 
-const TYPE_LABEL: Record<ChartType, string> = {
-  get bar() { return t("Bar"); },
-  get stacked_bar() { return t("Stacked bar"); },
-  get line() { return t("Line"); },
-  get area() { return t("Area"); },
-  get pie() { return t("Pie"); },
-  get donut() { return t("Donut"); },
-  get percentage() { return t("Percentage"); },
-  get heatmap() { return t("Heatmap"); },
-  get scatter() { return t("Scatter"); },
-  get funnel() { return t("Funnel"); },
-  get number() { return t("Number"); },
-  get matrix() { return t("Matrix"); },
-  get table() { return t("Table"); },
-};
 
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
 const share = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
@@ -51,7 +37,7 @@ export function ChartView({ chart, data, height = 240 }: { chart: ChartInput; da
   const type = chart.chart_type;
   return (
     <figure className="m-0">
-      <div role="img" aria-label={t("{value} chart: {label}. The data follows as a table.", { value: TYPE_LABEL[type] ?? t("Chart"), label: chart.label })}>
+      <div role="img" aria-label={t("{value} chart: {label}. The data follows as a table.", { value: CHART_TYPE_LABEL[type] ?? t("Chart"), label: chart.label })}>
         {body(type, model, chart.colors, height, animate)}
       </div>
       {model.truncated && <figcaption className="mt-2 text-xs text-muted-foreground">{t("Showing the {length} largest series.", { length: model.series.length })}</figcaption>}

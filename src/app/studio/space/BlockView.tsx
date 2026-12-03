@@ -20,6 +20,7 @@ import {
   Table as TableIcon,
   Text,
   TrendingDown,
+  Plug,
   TrendingUp,
   TriangleAlert,
   type LucideIcon,
@@ -50,6 +51,7 @@ export const BLOCK_ICON: Record<BlockType, LucideIcon> = {
   onboarding: ListChecks,
   heading: Heading,
   markdown: Text,
+  capability: Plug,
 };
 
 const FOCUS = "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";

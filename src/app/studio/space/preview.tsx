@@ -80,6 +80,8 @@ export function BlockPreview({ block }: { block: SpaceBlock }) {
       return <BlockView widget={{ type: "heading", text: b.text, level: b.level ?? 2 }} />;
     case "markdown":
       return b.content.trim() ? <BlockView widget={{ type: "markdown", content: b.content }} /> : <Unfinished type="markdown" message={t("Write some text")} />;
+    case "capability":
+      return <Unfinished type="capability" message={t("What the operation answers appears here once the space is saved.")} />;
   }
 }
 

@@ -5789,7 +5789,6 @@ const words: Record<string, string> = {
   "A table": "एक तालिका",
   "Could not load the operations.": "ऑपरेशन लोड नहीं हो सके।",
   "Choose an operation that reads": "पढ़ने वाला ऑपरेशन चुनें",
-  "No installed app offers an operation that only reads.": "कोई इंस्टॉल ऐप केवल पढ़ने वाला ऑपरेशन नहीं देता।",
   "Record found by": "रिकॉर्ड इससे मिलता है",
   "This period is not over yet.": "यह अवधि अभी खत्म नहीं हुई है।",
   "Some of its sources have no value now.": "इसके कुछ स्रोतों का अभी कोई मान नहीं है।",
@@ -5811,6 +5810,10 @@ const words: Record<string, string> = {
   "This is not valid JSON": "यह मान्य JSON नहीं है",
   "A currency is three letters, such as USD": "मुद्रा तीन अक्षरों की होती है, जैसे USD",
   "This is not a date and time": "यह तारीख और समय नहीं है",
+  "A figure, a series or a table an installed app reads for each viewer": "एक आँकड़ा, एक शृंखला या एक तालिका जिसे कोई इंस्टॉल ऐप हर देखने वाले के लिए पढ़ता है",
+  "No app here offers a figure to show": "यहाँ कोई ऐप दिखाने के लिए आँकड़ा नहीं देता",
+  "You do not have access to this operation": "आपके पास इस ऑपरेशन तक पहुँच नहीं है",
+  "What the operation answers appears here once the space is saved.": "स्पेस सहेजे जाने के बाद ऑपरेशन का उत्तर यहाँ दिखेगा।",
 };
 
 export default words;

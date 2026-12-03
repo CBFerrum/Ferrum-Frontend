@@ -4,11 +4,13 @@
 // filter values, the editor's undo history and the rebase after someone else saved first.
 
 import { humanize } from "@/lib/format";
+import { cleanBlock as cleanOwnBlock, problemsOf } from "../dashboard/BlockDialog";
 import type { EntitySummary, Module } from "@/lib/meta";
 import {
   filterList,
   isSafeColor,
   type Block,
+  type CapabilityBlock,
   type FilterOp,
   type Filters,
   type Issue,
@@ -29,6 +31,7 @@ export type BlockType = Block["type"];
 export const BLOCK_KINDS: Record<BlockType, { label: string; hint: string; width: number }> = {
   shortcut: { get label() { return tr("Shortcut"); }, get hint() { return tr("Opens a list, report, dashboard or page; a list can show a live count"); }, width: 3 },
   card: { get label() { return tr("Number card"); }, get hint() { return tr("One number and its change since the previous period"); }, width: 3 },
+  capability: { get label() { return tr("From an app's operation"); }, get hint() { return tr("A figure, a series or a table an installed app reads for each viewer"); }, width: 3 },
   chart: { get label() { return tr("Chart"); }, get hint() { return tr("A saved chart"); }, width: 6 },
   list: { get label() { return tr("Quick list"); }, get hint() { return tr("The latest records of a list"); }, width: 6 },
   links: { get label() { return tr("Link card"); }, get hint() { return tr("A card of links to lists, reports, dashboards and pages"); }, width: 4 },
@@ -170,6 +173,9 @@ export function cleanBlock(b: SpaceBlock): SpaceBlock {
       return { type: "heading", text: str(b.text), ...(b.level ? { level: b.level } : {}), ...width };
     case "onboarding":
       return { type: "onboarding", ...(str(b.title) ? { title: str(b.title) } : {}), steps: b.steps.map(cleanStep), ...width };
+    case "capability":
+      // Saved as a dashboard stores it (S8 `Block::Capability`).
+      return { ...(cleanOwnBlock(b) as CapabilityBlock), ...width };
   }
 }
 
@@ -192,6 +198,8 @@ export function newBlock(type: BlockType): SpaceBlock {
       return { type, text: "", level: 2 };
     case "onboarding":
       return { type, title: tr("Get started"), steps: [{ label: "", entity: "" }] };
+    case "capability":
+      return { type, label: "", capability: "", view: "number" };
   }
 }
 
@@ -260,6 +268,9 @@ export function blockIssues(b: SpaceBlock): Issue[] {
     case "heading":
       if (!str(b.text) || chars(str(b.text)) > 200) add("text", tr("Enter the heading (up to 200 characters)"));
       if (b.level != null && ![1, 2, 3].includes(b.level)) add("level", tr("Choose a size"));
+      break;
+    case "capability":
+      for (const message of problemsOf(b)) add("", message);
       break;
     case "onboarding":
       if (!b.steps.length || b.steps.length > 20) add("steps", tr("Onboarding has 1 to 20 steps"));
@@ -406,7 +417,9 @@ export function blockTitle(b: SpaceBlock, names: { entity?: (name: string) => st
               ? (names.record?.(b.chart) ?? "")
               : b.type === "card"
                 ? (names.record?.(b.card) ?? "")
-                : "";
+                : b.type === "capability"
+                  ? str(b.label)
+                  : "";
   return name ? `${kind}: ${name}` : kind;
 }
 

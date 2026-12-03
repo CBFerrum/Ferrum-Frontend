@@ -463,9 +463,9 @@ export interface OnboardingBlock {
   steps: OnboardingStep[];
 }
 
-export type Block = ShortcutBlock | LinksBlock | ChartBlock | CardBlock | ListBlock | MarkdownBlock | HeadingBlock | OnboardingBlock;
+export type Block = ShortcutBlock | LinksBlock | ChartBlock | CardBlock | ListBlock | MarkdownBlock | HeadingBlock | OnboardingBlock | CapabilityBlock;
 /** Dashboards hold charts, cards, shortcuts, markdown, headings and lists. */
-export type DashboardBlock = Exclude<Block, LinksBlock | OnboardingBlock> | CapabilityBlock;
+export type DashboardBlock = Exclude<Block, LinksBlock | OnboardingBlock>;
 /** A widget on the 12-column grid: x 0-11, x + w ≤ 12, h 1-100; items may not overlap. `i` is assigned on save when missing. */
 export type GridItem = DashboardBlock & { i?: string; x: number; y: number; w: number; h: number };
 /** A space block; `width` is 1-12 columns. */

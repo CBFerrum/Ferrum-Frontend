@@ -5788,7 +5788,6 @@ const words: Record<string, string> = {
   "A table": "جدول",
   "Could not load the operations.": "تعذّر تحميل العمليات.",
   "Choose an operation that reads": "اختر عملية تقرأ",
-  "No installed app offers an operation that only reads.": "لا يقدّم أي تطبيق مثبّت عملية تقرأ فقط.",
   "Record found by": "يُعثر على السجل بواسطة",
   "This period is not over yet.": "لم تنتهِ هذه الفترة بعد.",
   "Some of its sources have no value now.": "بعض مصادره ليس لها قيمة الآن.",
@@ -5810,6 +5809,10 @@ const words: Record<string, string> = {
   "This is not valid JSON": "هذا ليس JSON صالحًا",
   "A currency is three letters, such as USD": "العملة ثلاثة أحرف، مثل USD",
   "This is not a date and time": "هذا ليس تاريخًا ووقتًا",
+  "A figure, a series or a table an installed app reads for each viewer": "رقم أو سلسلة أو جدول يقرؤه تطبيق مثبّت لكل مشاهد",
+  "No app here offers a figure to show": "لا يقدّم أي تطبيق هنا رقمًا لعرضه",
+  "You do not have access to this operation": "ليس لديك وصول إلى هذه العملية",
+  "What the operation answers appears here once the space is saved.": "يظهر هنا ما تُجيب به العملية بعد حفظ المساحة.",
 };
 
 export default words;
